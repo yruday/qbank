@@ -3,7 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>QBank</title>
+  <title>QBank - A bank of questions</title>
+<meta name="description" content="A bank of questions" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="QBank" />
+<meta property="og:title" content="QBank" />
+<meta property="og:description" content="A bank of questions" />
+<meta property="og:url" content="https://yruday.github.io/qbank/" />
+<meta property="og:image" content="https://yruday.github.io/qbank/qbank-share.jpg" />
+<meta property="og:image:width" content="800" />
+<meta property="og:image:height" content="800" />
+<meta name="twitter:card" content="summary" />
   <link rel="manifest" href="manifest.webmanifest" />
 <script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.bip = e; });</script>
 <meta name="theme-color" content="#312e81" />
@@ -1562,7 +1572,16 @@ function toast(msg, type = 'info') {
       }
 
       // Navigation & Header
+      const dpImg = st => `<img src="${esc(st.dp)}" alt="" class="w-full h-full object-cover rounded-full">`;
+      let profIcon = '';
+      function paintHeaderDp(st) {
+        const btn = document.getElementById('headerProfileBtn');
+        profIcon = profIcon || btn.innerHTML;
+        const html = st?.dp ? dpImg(st) : profIcon;
+        if (btn.dataset.dp !== (st?.dp || '')) { btn.dataset.dp = st?.dp || ''; btn.innerHTML = html; }
+      }
       function updateHeader() {
+        paintHeaderDp(state.session.role === 'student' ? currentStudent() : null);
         updateChatDot();
         const role = state.session.role;
         const sub = document.getElementById('headerSub');
@@ -1872,7 +1891,7 @@ if (muted) icon.insertAdjacentHTML('beforeend', '<path class="mute-line" d="M3 3
       pf('pfDoubt').addEventListener('click', () => { closeProfile(); showScreen('screen-st-chat'); });
       pf('pfSound').addEventListener('click', () => { const st = currentStudent(); st.muted = !st.muted; saveState(); paintSound(); });
       pf('pfShare').addEventListener('click', async () => {
-        const data = { title: 'QBank', text: 'QBank पर टेस्ट दें, लेवल पार करें और QCoins जीतें!' };
+        const data = { title: 'QBank', text: 'QBank - A bank of questions\nQBank पर टेस्ट दें, लेवल पार करें और QCoins जीतें!' };
         if (/^https?:/.test(location.protocol)) data.url = location.href.split('#')[0];
         try {
           if (navigator.share) { await navigator.share(data); return; }
@@ -1883,7 +1902,19 @@ if (muted) icon.insertAdjacentHTML('beforeend', '<path class="mute-line" d="M3 3
         }
       });
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.addEventListener('appinstalled', () => { window.bip = null; toast('ऐप इंस्टॉल हो गया', 'ok'); });
+// इंस्टॉल हो चुका हो तो इंस्टॉल बटन छिपाएँ (सूचना फ़ोन खुद देता है, इसलिए अलग पॉप-अप नहीं)
+const INSTALL_KEY = 'qbank_installed';
+function paintInstall() {
+  let done = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
+  try { done = done || localStorage.getItem(INSTALL_KEY) === '1'; } catch (e) {}
+  const login = document.querySelector('[data-install]');
+  login.style.display = done ? 'none' : 'block';
+  document.getElementById('installAppBtn').style.display = done ? 'none' : '';
+}
+window.addEventListener('appinstalled', () => { window.bip = null; try { localStorage.setItem(INSTALL_KEY, '1'); } catch (e) {} paintInstall(); });
+// ब्राउज़र दोबारा इंस्टॉल का विकल्प दे (ऐप हटाने के बाद), तो बटन वापस दिखे
+window.addEventListener('beforeinstallprompt', () => { try { localStorage.removeItem(INSTALL_KEY); } catch (e) {} paintInstall(); });
+paintInstall();
 async function installApp() {
 const ua = navigator.userAgent;
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return miniPopup('✅', 'ऐप पहले से इंस्टॉल है', 3000);
@@ -1968,7 +1999,10 @@ pf('pfHelp').addEventListener('click', () => pfShowInfo('• टेस्ट ट
           c.width = c.height = 128;
           c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 128, 128);
           const st = currentStudent(); st.dp = c.toDataURL('image/jpeg', 0.8);
-          saveState(); paintAvatar(st); toast('फ़ोटो बदल गई', 'ok');
+          saveState(); paintAvatar(st); updateHeader();
+          const open = document.querySelector('.screen.active')?.id;
+          if (open === 'screen-st-chat') renderStChat(); else if (open === 'screen-st-ranks') renderStRanks();
+          toast('फ़ोटो बदल गई', 'ok');
         };
         img.onerror = () => toast('यह फ़ोटो नहीं खुल सकी', 'err');
         reader.onload = () => { img.src = reader.result; };
@@ -2921,6 +2955,7 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
           <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 ${String(s.roll) === String(state.session.roll) ? 'bg-indigo-50 border-indigo-300' : 'bg-slate-50 border-slate-200'}">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-6 text-center text-xs font-extrabold text-slate-500">#${i + 1}</span>
+                ${String(s.roll) === String(state.session.roll) && s.dp ? `<span class="w-8 h-8 shrink-0">${dpImg(s)}</span>` : ''}
               <div class="min-w-0"><p class="text-xs font-bold text-slate-900 truncate">${esc(s.name)} ${s.pro ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">PRO</span>' : ''}</p><p class="text-[10px] text-slate-500">टेस्ट: ${s.attemptsCount || 0} • औसत ${avgOf(s)}%</p></div>
             </div>
             <span class="text-xs font-extrabold text-emerald-700">${lv(s)} लेवल क्लियर</span>
@@ -2981,7 +3016,7 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
           const name = String(d.student || '?');
           return `
           <div class="flex gap-2.5 p-3">
-            <span class="w-8 h-8 shrink-0 rounded-full ${colors[name.charCodeAt(0) % colors.length]} text-white text-xs font-extrabold flex items-center justify-center">${esc(Array.from(name)[0].toUpperCase())}</span>
+            <span class="w-8 h-8 shrink-0 rounded-full ${colors[name.charCodeAt(0) % colors.length]} text-white text-xs font-extrabold flex items-center justify-center">${String(d.roll) === me && currentStudent().dp ? dpImg(currentStudent()) : esc(Array.from(name)[0].toUpperCase())}</span>
             <div class="flex-1 min-w-0 space-y-1.5">
               <div class="flex items-center gap-1.5"><span class="text-xs font-extrabold text-slate-900 truncate">${esc(name)}</span><span class="text-[10px] text-slate-400 whitespace-nowrap">${esc(d.time)}</span>
                 <span class="ml-auto text-[10px] font-extrabold whitespace-nowrap ${d.reply ? 'text-emerald-600' : 'text-amber-600'}">${d.reply ? '✓ जवाब मिल गया' : '⏳ जवाब बाकी'}</span></div>
@@ -3298,7 +3333,7 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
           const name = String(d.student || '?'), editing = !d.reply || adChatEditing.has(d.id);
           return `
           <div class="flex gap-2.5 p-3 ${d.reply ? '' : 'bg-amber-50/60'}">
-            <span class="w-8 h-8 shrink-0 rounded-full ${colors[name.charCodeAt(0) % colors.length]} text-white text-xs font-extrabold flex items-center justify-center">${esc(Array.from(name)[0].toUpperCase())}</span>
+            <span class="w-8 h-8 shrink-0 rounded-full ${colors[name.charCodeAt(0) % colors.length]} text-white text-xs font-extrabold flex items-center justify-center">${(st => st?.dp ? dpImg(st) : esc(Array.from(name)[0].toUpperCase()))(state.students.find(x => String(x.roll) === String(d.roll)))}</span>
             <div class="flex-1 min-w-0 space-y-1.5">
               <div class="flex items-center gap-1.5">
                 <span class="text-xs font-extrabold text-slate-900 truncate">${esc(name)}</span>
