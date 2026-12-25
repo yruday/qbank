@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>QBank</title>
-  <meta name="theme-color" content="#312e81" />
+  <link rel="manifest" href="manifest.webmanifest" />
+<script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.bip = e; });</script>
+<meta name="theme-color" content="#312e81" />
+<link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -102,7 +105,7 @@
       transition: all 0.15s ease;
     }
     #studentNav [data-go="screen-st-chat"].has-reply .nav-pill { position: relative; }
-    #studentNav [data-go="screen-st-chat"].has-reply .nav-pill::after { content: ""; position: absolute; top: 2px; right: 8px; width: 9px; height: 9px; border-radius: 999px; background: #e11d48; }
+    #studentNav [data-go="screen-st-chat"].has-reply .nav-pill::after { content: attr(data-count); position: absolute; top: -5px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #e11d48; color: #fff; font-size: 10px; font-weight: 800; line-height: 17px; text-align: center; }
     .lvl-trophy { display: inline-block; animation: trophySpin 2.4s linear infinite; }
     @keyframes trophySpin { to { transform: rotateY(360deg); } }
     .lvl-arrow { animation: arrowNudge 0.9s ease-in-out infinite alternate; }
@@ -248,11 +251,25 @@
       transition: opacity 0.25s ease;
     }
   </style>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <link rel="icon" href="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCADAAMADASIAAhEBAxEB/8QAHQABAQACAwEBAQAAAAAAAAAAAwcGCAQFCQIBAP/EAE4QAAEDAgQDAgYOBwYEBwAAAAECAwQABQYHETEIEiFBYRMiQlGBshQVMjU3VHF1kZKUodHSUnJzdIWT0yM0gqKzwVNiY5UWFzNDo7Hw/8QAGwEBAAMBAQEBAAAAAAAAAAAAAwIEBQYBAAf/xAAvEQACAgEBBAgGAwEAAAAAAAABAgADBBEhMUGRBRITUVJxweEUIjI0gaEzYbFC/9oADAMBAAIRAxEAPwCVL2olUq9qJVfpzT82ENVEqlVRKozGWGuiXSrol0ZjLCNGqkNGqjMVYSqJVKqiVRmMIat6JVKreiVRGMISqNVIqjVRmMsJW9GukVvRro2irCVRqpFUaqMxlhKo1bUiqNW1GYqwV0aqRdGqjMYQlbUStzSq2olbmiMYS1r2olUq9qJVdc04AQ1USqVVEqjMZYa6/Y0aTMkoiw470mQ50Q0y2VrV8iRqTVRywylXfrQrF2MLknDuEmRzqlOkJckj/pg7A7c2h1PRINd5dM57Dg+M5ZsocLxLcyByrus1rnkP/wDNoTqf8ZP6orPsyiWKUr1iN/cPM+gmhXjaKHtPVB5n8TELFkZmjeGkutYXdiNq6hU55DB+qTzfdXdjhnzOI1KLIO4zj+SsFxFmLju/uKXdcWXd4KOpbRJU02PkQjRP3VjS7hPUSVT5hJ7TIX+NF1Ms72A/BPrGDYw3KT+faVw8MeZx8mx/blfkr5PDDmefJsX29X5Kj6p8749L/nr/ABo1T53x6X/PX+NQNeT4xy94ofH8B5+0sKuF/NA+TYvt6vyUZ4Xc0T5Ni+3q/JUdVPnfHpf89f40ap8/49L/AJ6/xqBryPGOXvED0eE8/aWM8LWaR8mw/b1fkr4PCxmmfJsP29X5KjSp8/4/L/nr/GjVcJ/x+Z9oX+NGa8jxjl7xQ9PhPP2lmVwrZqHybB9vV/Tr4VwqZrHybB/3BX9Oowq4XDX+/wAz7Qv8aJVwuHx+Z9oX+NQKX+McveKrVeE85aF8KWa4BIRYVdwuB/JWM4l4es3rI0p53CL01pPUqt77cg/VSeb7qnPtlcknmTcZoI7RIWP96yLDeaOYuG3Urs2M72wlJ1DS5Snmj8qHOZJ+ijK3j/oH8e8UGo8DMQuESXBlriTor8WS2dFsvtltaT3pUARXFVtWx1qz7wxjqI3Yc8cHwrmwRyt3q3sluTHP6RSDzDz+IR+qaxXObJF3DVjRjfA91TinBEgc6JrJCnYqT/xQnoUjbnAGh6KCe2Au0PVcaH9RBXs1U6yKro1Ui6NVIZ6IStqJW5pVbUStzRGMJa17USqVe1EquuacAIaqpuRWA7bfXJ2L8XLEfCdjBclKX0TJcA1DXeB0KgOp1SntqcQ4z82YxDitlyRIcS00geUtRASPpIqy8RU9jCWGbBlJZnAI8COiVdFo6eHfVqU83p5l6d6PNWdmOxK0odC3HuA3n0E0cNFANrjUL+zwEwXOLMi54+vA1CoVkiHlt9vR0Q0kdApQHQrI9A2HfgC6VdEulSpakCINAJFrGsYsx1JhGjVSGjVXxklhKolUqqJVGYwhq3olUqt6NQPmojGEFVGqlUD5qJVGYywlb0a6RW9GujaKsJVGqkVRqozGWEqqNkTm1d8sr8QUquGHJyuS6WtfjIdQehWgHoHAPQodD2ETlVGrahsQOuhjoxXaJYOJjLO1YYft2OMEOJlYIxGkPQlt6lMVxQ5iz3JI1KQeo0Uk+56xVVbK8LNwj49wTinIy/PAsT4q51kcc6+x5CSCoJ+RXK5oPM5561wuUSRAnSIMxotSYzqmXmzuhaSUqHoINVqmI1Rt4/yWGA+oTiK2olbmlVtRK3NSMkJa17USqVe1EquuacAJQuG21Iu2c1ibdTzNxVOS1fK2glP+YprGs2Luu+5k4huq1FQeuDqWyTshCuRA+qkVQeEIA5wDUbWyRp9ZupBdiTc5ZPUmQ565rNX5sxyeCj9kzTOzEUd5P6AnDXRLpV0S6tGAsI0aqQ0aqMxVhKruMGYRxFjO8ptOG7W9Pk9Cvl6IaT+ktZ6JHefRrXbZT4Cu2YmLmbHbf7FoDwkyUpOqY7WuhUfOTskdp7gSN9sv8G2DA2HmrJh+GmOwjq44erj6+1bivKUfoGw0FZOf0guN8q7WmphYRv8AmOxZCMBcKVrZaRJxte35r56mJbz4JpPcXCOZXoCaqlsyQypt7YQzgi1u6DTmkpU+o+lZNDm5nRg/LomHPecuF3KeZNviaKcSDsXCejYPf1PYDWvt/wCLHGsh9XtNYLJb2NfFD/hJDmneeZI+6shVzcr5tTpyE1C2Lj/Lpt5zYyfkrlVNQUvYEsqQe1lnwR+lBBqcY24UcFXJlx3DFxuFhldeRC1+yWPkKVeOPQr0VM7NxZY6jPp9tbHYbgzr4yW0uML07lcyh91X3KDPbBmYj6Layt20XpQ1ECYRq75/BLHRfydFd1QevMx/m1OnnrJq+Nds0ml2a+VOMct5oRiCAFwnFcrFwjErjunsHNpqlX/KoA+bWsBXXqxfLVbb5aZNqu0JibBlNlt5h5AUhaT2Ef8A7StAOJbKJ/LDE6HYJdfw7cSowXlnVTSh1Uys9pA6g+UnvBq7iZ3bfI+//YF+L2fzLukhVRqpFUaqvGAsJVGrakVRq2ozFWZhkZfXMNZx4TvCFlCWroy26Qd23FeDWPqrNd7xdWRuxcQWKGGUhLUt5ucnQdrzaVK/z89TmyrUi9wFpOikymiD3hxNWzj2QlOfa1AdV2iKo/Lq4P8Aaqb7Lh/YMtL9BmvqtqJW5pVbUStzUzJCWte1EqlXtRKrrmnACV7hC+GAfNkj1m6kF198pf7dz1zVf4QvhgHzZI9ZupBdffKX+3c9c1m1/d2eS+s0m+1r829Jw10S6VdEurRgrCNEogAk7DrSmsgyus7d/wAyMO2Z5PMzKuTKHR50BXMofVSaGxgiljwj1qWYKOM3O4a8CN4Iy2iB9kJu1zSmZPUR4wUoeI38iEkDTzlR7a4vEvmgrLrCCGbYtBv105m4WoBDKRpzvEdvLqAAd1EdgNVcdE9K0K4q8QO37Om8NlZUxa+SAwkn3IQNV/StSvurksKv4zJLWeZnT5T/AA1AVPKSydJkTJb0uXIdfkPLLjrrqypa1HqVKJ3J89UbBOQuZWLbe1cYlnat8J5IU09cXvA+EB2IRoV6d+g1rqsj14UZzRs8rGkliPZYy1vul9JU2paUktpUAD059OzTppWymdPEfY7PYI6Mu7nbbzdZLvKtakLU3GbA6qI8XVROgA1857K18u+5HFdK7+PCZ2NTWyl7GkLxVw4ZpWOA5NTbIV2aaTzLTbpPhHAO5Cgkq+ROpqPpW9GkpcbW4y80sKSpJKVoUk9CDuCCPlFeiHDpjPEWPMtmr/ia3sxZK5LjbTjKChElpOmjoSSdOvMOh0PLqK064qWLVHz4xIi0BsNFxpb4b9yH1NpLvp5jqe8mgxcqyyxqrBtHdHvx0RBYnGbRcKOa72YWFXrVe3gvENoCUvrOgMpk9EPafpajlV36HytKzjOvBUfH+W12w46hJkOtF2E4R/6chHVtXd16HuURWj/C9iF3DueWHXULKWZ7/tc+nXQKS8OUa/IvkPor0SO1ZebV8PfqnnL+M/a16NPJh9C2nFNuoKHEEpWk7pI6Eeg0Kqz/AIhbS3ZM7MXW9pAQ0Lk48hI2CXQHQP8APWAKrbVusobvmeR1SRCVRq2pFUatq8MRYtp9+IX7y164q4cfPw8/weL6ztQ+1e/EL95a9cVcOPn4ef4PF9Z2qdn8y+R9JaT6DNe1bUStzSq2olbmpmSEta9qJVKvaiVXXNOAEr3CF8MA+bJHrN1ILr75S/27nrmq/wAIXwwD5skes3UguvvlL/bueuaza/u7PJfWaTfa1+bek4a6JdKuiXVowVhGs74dnEN53YUUsgAzSnr5y2sD7zWCGuzwXeDh/GNmvvZb57MhXelKwVfdrVa9S9bKOIMs0N1bFY8DPSge59Fec+eLK2M4sXtuAhXtxIV18ylcw+4ivRZh1t9hDzK0rbcSFIUk6hQI1BHorS7jRwk9Z8yW8StNH2FfGUlSwOiZDaQlSfSkIV39fNXM9D2Bbip4idF0mhaoEcDIKreqZw0YAg5hZkogXc81rgRzNltc2hfAUEpb130Klde4EdtTNW9WbhHwVhrG2MrzDxNAVNYjW9LrSEyHGtFFwAnVCgT09FbWY/UpY66TLxl61oGms2H4lcyhlbgOLCw+ww1dZ4Ma3oSgBuK2hI5nAnbxQUhI21I7ARWhEx9+VJdkyXnH33lqcdccUVKWonUqJO5JJOtW/i/wThnBGLLJEwzAXCZlQFuPIVIcd1UHNAfHUSOnorGMisn71mldn/BPKttmigiTcFNc4C9PFbQnpzK2J69Bv1IBo4Yqoo7TXfxl3INltvU03TFcqmnn808JssAl1V6hhOnn8Mg16c9laZ8PWTGJrHxB+DxLb1NxsOtmYJCQSzJUoKQyW1doJ5labjkIOhrcmS81GjOPvuJbZaQVrWo6BKQNST6Kz+k7VssUKddkuYSFFOs87uLlxt3iExSWtNErjoV+sI7etSZVZHmRfzirH1+xH15LjPekNg9jZUeQehITWOKrWrXqoqngJTY6sTCVRq2pFUatq+MmsW0+/EL95a9cVcOPn4ef4PF9Z2ofaffiF+8teuKuHHz8PP8AB4vrO1Ts/mXyPpLSfQZr2raiVuaVW1Erc1MyQlrXtRKpV7USq65pwAle4QvhgHzZI9ZupBdffKX+3c9c1X+EL4YB82SPWbqQXX3yl/t3PXNZtf3dnkvrNJvta/NvScNdEulXRLq0YKwjRqpDRqozFWbrcJWYDWKcBN4dmv63exoSwpKj4zsfZtwefQeIe8DziqHmdgq04/whKw7d0lKHdFsvoAK47o9y4nvHm7QSO2vPrBuJrxg/EkW/2KSWJsZWo16pcSfdIWO1JHQj07gGt5Mms38NZjW9tpl5EC+IRrItrq/HBG6mz5aO8dR2gVyvSGG9FnbV7t/kZ0mDlLdX2T7/APZpLmfl9iXL2+Ltt/hqS0pREaY2CWJKfOhXn86T1H31ibEiRFcLkaQ8wsjQqacKDp5tQa9Qrza7Zebe7b7tAiz4bo0cYkNBxCvlB6VJb7wz5WXOQp5iBcbVzbohTVJR6ErCgPRT09LqRpaNv9Q7OjWB1rM0UkSXpL6XJjz8kjQHwjpUop12BOulehnD1iPBV/y3gowRHRBhwUhh+AT/AGsV3TUhZ8onqrn8rXXfUDGrLwxZV26QHpEK6XQDryTZyij0hATr6ardis1psNubt1ltsS3Q2xohmMyltA9A7e+qmfmVXqFQHZLOJjvUSWnPqAcamYq8LYDThS3F1FxxChba3QkgNRRoHNFbcytQnTzFR81W2DfrLOvE2zwrrCkXGCEmXGaeSpxjm1050g6jXTtrGc8bHgq+ZdXJvHi2o9ojtl4y1HRyKsdErbO/PqdABrza8uh10qjQQlilhrLdgLIeqZ5mqo1VyZyWEy3kxXHHY4cUGluICFKRr4pKQToSNCRqdK4yq6YzIEJVGrakVRq2qBirFtPvxC/eWvXFXDj5+Hn+DxfWdqH2n34hfvLXrirhx8/Dz/B4vrO1Ts/mXyPpLSfQZr2raiVuaVW1Erc1MyQlrXtRKpV7USq65pwAle4QvhgHzZI9ZupBdffKX+3c9c1X+EL4YB82SPWbqQXX3yl/t3PXNZtf3dnkvrNJvta/NvScNdEulXRLq0YKwjRqpDRqozFWEqvxp52O+h9h1xl5tQUhxtRSpBGxBHUHvFfqqJVEYyyv4M4j8yMOtIjTJcW/xkDQC4oJdA/apIUf8XNVFgcXjPggLhgV4Odqo9xSQfQpArVdW9EqqFuBjudSvpL9eZcuwNNqrpxfshki2YFeLvYqTcUhI9CUEn6alOP+InMvFTTkRu5tWKE4ClTNrSW1KHmLpJX9BFSZVGqjTBorOoWKcq19hM7XB+Kb5hDE0fEVhnLi3BhRVz7hwH3SVjykq7Qf/vQ1mOeuc+Ic0nobEplNstMRCVJgMuFSVvaeM6o9OY66hIPuR3kmporejXU3qQsHI2ifJYwUrrshKo1UiqNVfGTWEqjVtSKo1bUZirFtPvxC/eWvXFXDj5+Hn+DxfWdqH2n34hfvLXrirhx8/Dz/AAeL6ztU7P5l8j6S0n0Ga9q2olbmlVtRK3NTMkJa17USqVe1EquuacAJXeEMgZwJ1O9tkAfS3Uiu4KbpLSRoRIcB+uaoPDddUWnOewuOq5W5K3Ih69riCE/5uWsczbtC7FmXiK1rSUhq4OqbBG6FnnQfqqFZq/LmOO9R+iZpnbiKe4n9gTFF0S6VdEurRgLHstufu95g2mKUCRNktx2is6JClqCRqewamrOeFnMA7XfDf897+nUuyz+EfDPzxE/1k1uVxDWHH1/w9bWMAT34UxqYVyFNTzFKm+RQ05hv4xHSsbpDKsqtREYAHiZr4ONXbWzsCSO6a2Yp4b8ybLbnZzLNtu6WklS2oMhSndBvohaU83yDr3VGVgg6EEGt/MlIGMsIYAnu5m35Mlxl5chLj0kvmOwlA15nDv1Cjp10H0VpPf0IxdmdPbw6wQ3ebw4IDfLpoHXTydOz3QPdUcLLe1nVyCF4jdJ5WMlaqU1BPAzLsvsgscY4wtGxJbHrRGhSlL8CJb60rWEqKSrRKD01B069lTnGWHrlhTE0/Dt4bQidBd8E6EK1SegIUk9NQQQQe+t7sX4stOUdqwJhlpLQjS5rNs1WNOSOlHKt35Qot6/rGodx1YT9h4mtGMY7ejVxZMOUQP8A3W+qCe8oJH+Cq+NnWWXaP9La6fiWLsREr1XeNNZNMqMlMV5lWCVebFNtEePGkmMpMt5aVKWEpV0CUHpooVPrnZrjbsQv2GfHVGuDEr2K60505HObl0Pdr2+brW43Af8ABdePnpf+i1XTcXOXDM6Zasz7Aht0IkR2rr4IghxvwiQ2/wBN9OiSfMUnyTXgzSMhqm3cJMYoNIdd/GQ/NvI3FuWuHGL9fJ1nkRX5SYoTEecUsLUlSgSFIHTxT91fwyGxgvKo5jifZfar2uNx8D4Zzw/ggNdNOTl5tOzWtjePD4H7d8+s/wCk9WS5b4e/8WcK1lw17K9ii54eRFL3JzFsLToVAdpAqv8AG2dirniY4xk7QqO6ac5Q5M4xzQZmyrCmFFhQ1BtcqctSG1uHryJ5UqKlAdT00Go13rGczcHTMB4tkYZuNytk+ZGQkvqgOqWhtShryEqSCFAaEjTpqK3SztxxY8hcroOFcIR22bq+wpm2Mkc3gkj3clz9I6nXr7pZ8wNaGTJD8uU7KlPOPvvLU4664oqUtajqVEnckkkmnx7bLiXOxeEhYi1gLxnGVRq2pFUatqsGRWNZ0lV6gJA1JlNAfXFW7j3UDn0QD1TaIoP1nDU5yPsLmJc4cKWZCCtL10ZW6ANdG21eEWfqoNZDxfXtu+8QWJnWVhTUNxuCkg9rTaUr/wA/PVN9tw/oGWl+gyQq2olbmlVtRK3NTMkJa17USqVe1EquuacAJ9RJL8KYzMiuFuQw4l1pY8laSCk/SBVm4ioLGLsL4fzbszQLE6OiJdEI6+BeTqE83yHmRr3I89RNVU3IrHltsTs7CGLkB/CV8BbkpX1TGcI08J3A9AojqNEq7KzsxGBW5BqV4d4O8eomjhupBqc6Bv0eElK6JdZ/nHlvc8AXkAlU2ySzzW+4J6pcSeoSojoFgegjqO7AF0qWragdDqDItW1bFWGhE73LP4R8M/PET/WTW4PEtJzCjYatSsvE3ZU0ziJPteyHFeC8GrcEHQc2laT2e4SLTd4V1icnsiHIbkNc6eZPOhQUNR2jUCq8eJ3Mj4vh/wCxL/qVl5+LbbaliAHTvmnhZNddTI5I17pfOG+RmVLwvcTmSzKS4JITCM1pKH1I5fG5kgDxddNNRrv2aVJ8jsGWu4cT+K7rbGGxZcOy31RwgatpeWooSlPZon+1I83KKwPE3EPmbera7AFxhWxt1JS4uBG8G4QfMtSlFPyjQ99dHljm/irLq1S7dh9i0qblyPDurlRlOOFXKEgcwUOgA27z56qDBvC2MNAW2aDdLZy6SUB1IXid82jzgsGTmMsRNHGeMYkafbWzGEdN6QwWSTzHVGuoVt9Arn512G2Zh5E3JixT2Lv7HY9lQJLLweDjrGvQKT0KiAtJ71GtEL1cJV2u0y6T3fDS5j6333CPdLWoqJ+k1neWedeNcvcPuWKxe1rsFb6nwiZHU4UKUAFBJChoDprp59fPUH6OsRVKNqV4HdJrnIxYMugM2D4D9DlbeCNjeln/AOFqum4WcyWJd9veVuI1NutLmS12rww1StBcWXI5137VJHm5h2CollznbjHAFun2+wMWYR5s1c1xD8RSuRxQAITosaJ0SNB10qetXa4R78m+xZKo9wRK9ltvNeKUO8/PzDzdak2EXawtx3T1coKqBeG+bmcePwP2358Z/wBJ6u/wJf5WFeEu14jhstPSLbhtMptt3XlWUI15Tp10O1amZpZ2YzzFw9HsWIUWpMViSmSDFjFtalpSpI1JUemij0AFfv8A5542RlicvA3aPaf2vNv5/YqvDeCI091z6a6dulV/grOxVDwOscZKdoWHdNrMZ2PCvEdk0xcbQ821NCVOQH1j+0hSQPHZc066HolQ7RyqHZWg1/tVwsd5mWe7RHIk+G8pmQy4OqFjcd/nB2III3rMcqc1cXZZS5j2GpMctTEgPxpTZcZUoe5XygghQGo1B2Oh16addmrj68ZjYibv19h2ticlhLClwY5a8KlJJBXqolSgDoD5gB2U1FL0sV3rwkbLFsAPGYcqjVtSKqjZE5S3bM2/EqUu34chK57pdF6JQ0gdShBPQuEehI6nsBexwi6tPK1LbBKDwr26NgPBWKc87+yAxboq4Vlbc6eyJCiAop+VXI2CPO55q1xucuTcJ8ifMdLsmS6t55w7rWpRUo+kk1ZOJjM21Ymet2BsDoTFwRhxIahob1CZTiRy+G70gahJPU6qUfddIoqq1Sk6u28/5LDEfSIStqJW5pVbUStzUjJCWte1EqlXtRKrrmnACGqiVSqolUZjLKflfm25YbQrCWMLcnEWEnhyKiugKcjJ/wCnrukb8pI0PuSK7265LWHGEVy9ZQ4ph3FgjmXaprvI+wf0eY9R8iwP1jUPXX7FlSYUpEqHJejSG+qHWXChafkUNCKz7MUhi9LdUnf3HzHqJoV5OqhLR1gOY/M77EWXWOrA4pF1wnd2Qk9XERlOtn5Fo1T99Y2u3z0khUCYCOwx1/hVFsWemaNnaS01ih2Y2PJmsIfP1iOb767ocTOZoGnPZD3mCfz0XXyxvUH8kekZVxjuYj8e8jSoE74jL/kL/CjVAnfEZf8AIX+FWY8TmZw8qx/YVfnr5PE9mePKsX2BX56gbMnwDn7RAmP4zy95FlQJ+v8AcZf8hf4UaoE/4jL/AJC/wq1K4oM0B5Vi+wK/PXweKLNEeVYvsCvz1A2ZPgHP2ihKPEeXvImq3z/iEv8AkL/CjVb5/wAQmfZ1/hVsPFLmkPKsP2BX56+FcU+aY8qw/YFf1KMvkeAc/aKEp8R5e8iSrfP1/uEz7Ov8KJVvuHxCZ9nX+FW9XFTmoPKsH2BX9SvhXFXmsPKsH/b1f1KgXv8AAOftFVavEeUh/tbclK5U26aonYCOs/7VkWG8rcxcSOpRZsF3t9KjoHXIqmWh8q3OVP31Sl8Vua5BAXYE94t5/PWM4k4hc3r22pl3F70JpXk29huOfrJHN99GWvP/ACB+faKoqHEzM7TkHhjAsRu/Z4Yxg2xgDnbssB4rkSD+iVAcx82iAf1hWKZz54PYmsacEYHtScLYJjjwaIbICHZSR/xSnoEnfkBOp6qKuySXGXLnzFzJ0p+VJcOrjz7hcWs96lEk1xVbVAU6nrOdT+ogsGmijSEuiVSLo1UhnohK2olbmlVtRK3NEYwlrXtRKpV7USq65pwAhqolUqqJVGYyw10S6VdEujMZYRo1Uho1UZirCVRKpVUSqMxhDVvRKpVb0SqIxhCVRqpFUaqMxlhK3o10it6NdG0VYSqNVIqjVRmMsJVGrakVRq2ozFWCujVSLo1UZjCEraiVuaVW1Erc0RjCf//Z">
 <link rel="apple-touch-icon" href="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCADAAMADASIAAhEBAxEB/8QAHQABAQACAwEBAQAAAAAAAAAAAwcGCAQFCQIBAP/EAE4QAAEDAgQDAgYOBwYEBwAAAAECAwQABQYHETEIEiFBYRMiQlGBshQVMjU3VHF1kZKUodHSUnJzdIWT0yM0gqKzwVNiY5UWFzNDo7Hw/8QAGwEBAAMBAQEBAAAAAAAAAAAAAwIEBQYBAAf/xAAvEQACAgEBBAgGAwEAAAAAAAABAgADBBEhMUGRBRITUVJxweEUIjI0gaEzYbFC/9oADAMBAAIRAxEAPwCVL2olUq9qJVfpzT82ENVEqlVRKozGWGuiXSrol0ZjLCNGqkNGqjMVYSqJVKqiVRmMIat6JVKreiVRGMISqNVIqjVRmMsJW9GukVvRro2irCVRqpFUaqMxlhKo1bUiqNW1GYqwV0aqRdGqjMYQlbUStzSq2olbmiMYS1r2olUq9qJVdc04AQ1USqVVEqjMZYa6/Y0aTMkoiw470mQ50Q0y2VrV8iRqTVRywylXfrQrF2MLknDuEmRzqlOkJckj/pg7A7c2h1PRINd5dM57Dg+M5ZsocLxLcyByrus1rnkP/wDNoTqf8ZP6orPsyiWKUr1iN/cPM+gmhXjaKHtPVB5n8TELFkZmjeGkutYXdiNq6hU55DB+qTzfdXdjhnzOI1KLIO4zj+SsFxFmLju/uKXdcWXd4KOpbRJU02PkQjRP3VjS7hPUSVT5hJ7TIX+NF1Ms72A/BPrGDYw3KT+faVw8MeZx8mx/blfkr5PDDmefJsX29X5Kj6p8749L/nr/ABo1T53x6X/PX+NQNeT4xy94ofH8B5+0sKuF/NA+TYvt6vyUZ4Xc0T5Ni+3q/JUdVPnfHpf89f40ap8/49L/AJ6/xqBryPGOXvED0eE8/aWM8LWaR8mw/b1fkr4PCxmmfJsP29X5KjSp8/4/L/nr/GjVcJ/x+Z9oX+NGa8jxjl7xQ9PhPP2lmVwrZqHybB9vV/Tr4VwqZrHybB/3BX9Oowq4XDX+/wAz7Qv8aJVwuHx+Z9oX+NQKX+McveKrVeE85aF8KWa4BIRYVdwuB/JWM4l4es3rI0p53CL01pPUqt77cg/VSeb7qnPtlcknmTcZoI7RIWP96yLDeaOYuG3Urs2M72wlJ1DS5Snmj8qHOZJ+ijK3j/oH8e8UGo8DMQuESXBlriTor8WS2dFsvtltaT3pUARXFVtWx1qz7wxjqI3Yc8cHwrmwRyt3q3sluTHP6RSDzDz+IR+qaxXObJF3DVjRjfA91TinBEgc6JrJCnYqT/xQnoUjbnAGh6KCe2Au0PVcaH9RBXs1U6yKro1Ui6NVIZ6IStqJW5pVbUStzRGMJa17USqVe1EquuacAIaqpuRWA7bfXJ2L8XLEfCdjBclKX0TJcA1DXeB0KgOp1SntqcQ4z82YxDitlyRIcS00geUtRASPpIqy8RU9jCWGbBlJZnAI8COiVdFo6eHfVqU83p5l6d6PNWdmOxK0odC3HuA3n0E0cNFANrjUL+zwEwXOLMi54+vA1CoVkiHlt9vR0Q0kdApQHQrI9A2HfgC6VdEulSpakCINAJFrGsYsx1JhGjVSGjVXxklhKolUqqJVGYwhq3olUqt6NQPmojGEFVGqlUD5qJVGYywlb0a6RW9GujaKsJVGqkVRqozGWEqqNkTm1d8sr8QUquGHJyuS6WtfjIdQehWgHoHAPQodD2ETlVGrahsQOuhjoxXaJYOJjLO1YYft2OMEOJlYIxGkPQlt6lMVxQ5iz3JI1KQeo0Uk+56xVVbK8LNwj49wTinIy/PAsT4q51kcc6+x5CSCoJ+RXK5oPM5561wuUSRAnSIMxotSYzqmXmzuhaSUqHoINVqmI1Rt4/yWGA+oTiK2olbmlVtRK3NSMkJa17USqVe1EquuacAJQuG21Iu2c1ibdTzNxVOS1fK2glP+YprGs2Luu+5k4huq1FQeuDqWyTshCuRA+qkVQeEIA5wDUbWyRp9ZupBdiTc5ZPUmQ565rNX5sxyeCj9kzTOzEUd5P6AnDXRLpV0S6tGAsI0aqQ0aqMxVhKruMGYRxFjO8ptOG7W9Pk9Cvl6IaT+ktZ6JHefRrXbZT4Cu2YmLmbHbf7FoDwkyUpOqY7WuhUfOTskdp7gSN9sv8G2DA2HmrJh+GmOwjq44erj6+1bivKUfoGw0FZOf0guN8q7WmphYRv8AmOxZCMBcKVrZaRJxte35r56mJbz4JpPcXCOZXoCaqlsyQypt7YQzgi1u6DTmkpU+o+lZNDm5nRg/LomHPecuF3KeZNviaKcSDsXCejYPf1PYDWvt/wCLHGsh9XtNYLJb2NfFD/hJDmneeZI+6shVzcr5tTpyE1C2Lj/Lpt5zYyfkrlVNQUvYEsqQe1lnwR+lBBqcY24UcFXJlx3DFxuFhldeRC1+yWPkKVeOPQr0VM7NxZY6jPp9tbHYbgzr4yW0uML07lcyh91X3KDPbBmYj6Layt20XpQ1ECYRq75/BLHRfydFd1QevMx/m1OnnrJq+Nds0ml2a+VOMct5oRiCAFwnFcrFwjErjunsHNpqlX/KoA+bWsBXXqxfLVbb5aZNqu0JibBlNlt5h5AUhaT2Ef8A7StAOJbKJ/LDE6HYJdfw7cSowXlnVTSh1Uys9pA6g+UnvBq7iZ3bfI+//YF+L2fzLukhVRqpFUaqvGAsJVGrakVRq2ozFWZhkZfXMNZx4TvCFlCWroy26Qd23FeDWPqrNd7xdWRuxcQWKGGUhLUt5ucnQdrzaVK/z89TmyrUi9wFpOikymiD3hxNWzj2QlOfa1AdV2iKo/Lq4P8Aaqb7Lh/YMtL9BmvqtqJW5pVbUStzUzJCWte1EqlXtRKrrmnACV7hC+GAfNkj1m6kF198pf7dz1zVf4QvhgHzZI9ZupBdffKX+3c9c1m1/d2eS+s0m+1r829Jw10S6VdEurRgrCNEogAk7DrSmsgyus7d/wAyMO2Z5PMzKuTKHR50BXMofVSaGxgiljwj1qWYKOM3O4a8CN4Iy2iB9kJu1zSmZPUR4wUoeI38iEkDTzlR7a4vEvmgrLrCCGbYtBv105m4WoBDKRpzvEdvLqAAd1EdgNVcdE9K0K4q8QO37Om8NlZUxa+SAwkn3IQNV/StSvurksKv4zJLWeZnT5T/AA1AVPKSydJkTJb0uXIdfkPLLjrrqypa1HqVKJ3J89UbBOQuZWLbe1cYlnat8J5IU09cXvA+EB2IRoV6d+g1rqsj14UZzRs8rGkliPZYy1vul9JU2paUktpUAD059OzTppWymdPEfY7PYI6Mu7nbbzdZLvKtakLU3GbA6qI8XVROgA1857K18u+5HFdK7+PCZ2NTWyl7GkLxVw4ZpWOA5NTbIV2aaTzLTbpPhHAO5Cgkq+ROpqPpW9GkpcbW4y80sKSpJKVoUk9CDuCCPlFeiHDpjPEWPMtmr/ia3sxZK5LjbTjKChElpOmjoSSdOvMOh0PLqK064qWLVHz4xIi0BsNFxpb4b9yH1NpLvp5jqe8mgxcqyyxqrBtHdHvx0RBYnGbRcKOa72YWFXrVe3gvENoCUvrOgMpk9EPafpajlV36HytKzjOvBUfH+W12w46hJkOtF2E4R/6chHVtXd16HuURWj/C9iF3DueWHXULKWZ7/tc+nXQKS8OUa/IvkPor0SO1ZebV8PfqnnL+M/a16NPJh9C2nFNuoKHEEpWk7pI6Eeg0Kqz/AIhbS3ZM7MXW9pAQ0Lk48hI2CXQHQP8APWAKrbVusobvmeR1SRCVRq2pFUatq8MRYtp9+IX7y164q4cfPw8/weL6ztQ+1e/EL95a9cVcOPn4ef4PF9Z2qdn8y+R9JaT6DNe1bUStzSq2olbmpmSEta9qJVKvaiVXXNOAEr3CF8MA+bJHrN1ILr75S/27nrmq/wAIXwwD5skes3UguvvlL/bueuaza/u7PJfWaTfa1+bek4a6JdKuiXVowVhGs74dnEN53YUUsgAzSnr5y2sD7zWCGuzwXeDh/GNmvvZb57MhXelKwVfdrVa9S9bKOIMs0N1bFY8DPSge59Fec+eLK2M4sXtuAhXtxIV18ylcw+4ivRZh1t9hDzK0rbcSFIUk6hQI1BHorS7jRwk9Z8yW8StNH2FfGUlSwOiZDaQlSfSkIV39fNXM9D2Bbip4idF0mhaoEcDIKreqZw0YAg5hZkogXc81rgRzNltc2hfAUEpb130Klde4EdtTNW9WbhHwVhrG2MrzDxNAVNYjW9LrSEyHGtFFwAnVCgT09FbWY/UpY66TLxl61oGms2H4lcyhlbgOLCw+ww1dZ4Ma3oSgBuK2hI5nAnbxQUhI21I7ARWhEx9+VJdkyXnH33lqcdccUVKWonUqJO5JJOtW/i/wThnBGLLJEwzAXCZlQFuPIVIcd1UHNAfHUSOnorGMisn71mldn/BPKttmigiTcFNc4C9PFbQnpzK2J69Bv1IBo4Yqoo7TXfxl3INltvU03TFcqmnn808JssAl1V6hhOnn8Mg16c9laZ8PWTGJrHxB+DxLb1NxsOtmYJCQSzJUoKQyW1doJ5labjkIOhrcmS81GjOPvuJbZaQVrWo6BKQNST6Kz+k7VssUKddkuYSFFOs87uLlxt3iExSWtNErjoV+sI7etSZVZHmRfzirH1+xH15LjPekNg9jZUeQehITWOKrWrXqoqngJTY6sTCVRq2pFUatq+MmsW0+/EL95a9cVcOPn4ef4PF9Z2ofaffiF+8teuKuHHz8PP8AB4vrO1Ts/mXyPpLSfQZr2raiVuaVW1Erc1MyQlrXtRKpV7USq65pwAle4QvhgHzZI9ZupBdffKX+3c9c1X+EL4YB82SPWbqQXX3yl/t3PXNZtf3dnkvrNJvta/NvScNdEulXRLq0YKwjRqpDRqozFWbrcJWYDWKcBN4dmv63exoSwpKj4zsfZtwefQeIe8DziqHmdgq04/whKw7d0lKHdFsvoAK47o9y4nvHm7QSO2vPrBuJrxg/EkW/2KSWJsZWo16pcSfdIWO1JHQj07gGt5Mms38NZjW9tpl5EC+IRrItrq/HBG6mz5aO8dR2gVyvSGG9FnbV7t/kZ0mDlLdX2T7/APZpLmfl9iXL2+Ltt/hqS0pREaY2CWJKfOhXn86T1H31ibEiRFcLkaQ8wsjQqacKDp5tQa9Qrza7Zebe7b7tAiz4bo0cYkNBxCvlB6VJb7wz5WXOQp5iBcbVzbohTVJR6ErCgPRT09LqRpaNv9Q7OjWB1rM0UkSXpL6XJjz8kjQHwjpUop12BOulehnD1iPBV/y3gowRHRBhwUhh+AT/AGsV3TUhZ8onqrn8rXXfUDGrLwxZV26QHpEK6XQDryTZyij0hATr6ardis1psNubt1ltsS3Q2xohmMyltA9A7e+qmfmVXqFQHZLOJjvUSWnPqAcamYq8LYDThS3F1FxxChba3QkgNRRoHNFbcytQnTzFR81W2DfrLOvE2zwrrCkXGCEmXGaeSpxjm1050g6jXTtrGc8bHgq+ZdXJvHi2o9ojtl4y1HRyKsdErbO/PqdABrza8uh10qjQQlilhrLdgLIeqZ5mqo1VyZyWEy3kxXHHY4cUGluICFKRr4pKQToSNCRqdK4yq6YzIEJVGrakVRq2qBirFtPvxC/eWvXFXDj5+Hn+DxfWdqH2n34hfvLXrirhx8/Dz/B4vrO1Ts/mXyPpLSfQZr2raiVuaVW1Erc1MyQlrXtRKpV7USq65pwAle4QvhgHzZI9ZupBdffKX+3c9c1X+EL4YB82SPWbqQXX3yl/t3PXNZtf3dnkvrNJvta/NvScNdEulXRLq0YKwjRqpDRqozFWEqvxp52O+h9h1xl5tQUhxtRSpBGxBHUHvFfqqJVEYyyv4M4j8yMOtIjTJcW/xkDQC4oJdA/apIUf8XNVFgcXjPggLhgV4Odqo9xSQfQpArVdW9EqqFuBjudSvpL9eZcuwNNqrpxfshki2YFeLvYqTcUhI9CUEn6alOP+InMvFTTkRu5tWKE4ClTNrSW1KHmLpJX9BFSZVGqjTBorOoWKcq19hM7XB+Kb5hDE0fEVhnLi3BhRVz7hwH3SVjykq7Qf/vQ1mOeuc+Ic0nobEplNstMRCVJgMuFSVvaeM6o9OY66hIPuR3kmporejXU3qQsHI2ifJYwUrrshKo1UiqNVfGTWEqjVtSKo1bUZirFtPvxC/eWvXFXDj5+Hn+DxfWdqH2n34hfvLXrirhx8/Dz/AAeL6ztU7P5l8j6S0n0Ga9q2olbmlVtRK3NTMkJa17USqVe1EquuacAJXeEMgZwJ1O9tkAfS3Uiu4KbpLSRoRIcB+uaoPDddUWnOewuOq5W5K3Ih69riCE/5uWsczbtC7FmXiK1rSUhq4OqbBG6FnnQfqqFZq/LmOO9R+iZpnbiKe4n9gTFF0S6VdEurRgLHstufu95g2mKUCRNktx2is6JClqCRqewamrOeFnMA7XfDf897+nUuyz+EfDPzxE/1k1uVxDWHH1/w9bWMAT34UxqYVyFNTzFKm+RQ05hv4xHSsbpDKsqtREYAHiZr4ONXbWzsCSO6a2Yp4b8ybLbnZzLNtu6WklS2oMhSndBvohaU83yDr3VGVgg6EEGt/MlIGMsIYAnu5m35Mlxl5chLj0kvmOwlA15nDv1Cjp10H0VpPf0IxdmdPbw6wQ3ebw4IDfLpoHXTydOz3QPdUcLLe1nVyCF4jdJ5WMlaqU1BPAzLsvsgscY4wtGxJbHrRGhSlL8CJb60rWEqKSrRKD01B069lTnGWHrlhTE0/Dt4bQidBd8E6EK1SegIUk9NQQQQe+t7sX4stOUdqwJhlpLQjS5rNs1WNOSOlHKt35Qot6/rGodx1YT9h4mtGMY7ejVxZMOUQP8A3W+qCe8oJH+Cq+NnWWXaP9La6fiWLsREr1XeNNZNMqMlMV5lWCVebFNtEePGkmMpMt5aVKWEpV0CUHpooVPrnZrjbsQv2GfHVGuDEr2K60505HObl0Pdr2+brW43Af8ABdePnpf+i1XTcXOXDM6Zasz7Aht0IkR2rr4IghxvwiQ2/wBN9OiSfMUnyTXgzSMhqm3cJMYoNIdd/GQ/NvI3FuWuHGL9fJ1nkRX5SYoTEecUsLUlSgSFIHTxT91fwyGxgvKo5jifZfar2uNx8D4Zzw/ggNdNOTl5tOzWtjePD4H7d8+s/wCk9WS5b4e/8WcK1lw17K9ii54eRFL3JzFsLToVAdpAqv8AG2dirniY4xk7QqO6ac5Q5M4xzQZmyrCmFFhQ1BtcqctSG1uHryJ5UqKlAdT00Go13rGczcHTMB4tkYZuNytk+ZGQkvqgOqWhtShryEqSCFAaEjTpqK3SztxxY8hcroOFcIR22bq+wpm2Mkc3gkj3clz9I6nXr7pZ8wNaGTJD8uU7KlPOPvvLU4664oqUtajqVEnckkkmnx7bLiXOxeEhYi1gLxnGVRq2pFUatqsGRWNZ0lV6gJA1JlNAfXFW7j3UDn0QD1TaIoP1nDU5yPsLmJc4cKWZCCtL10ZW6ANdG21eEWfqoNZDxfXtu+8QWJnWVhTUNxuCkg9rTaUr/wA/PVN9tw/oGWl+gyQq2olbmlVtRK3NTMkJa17USqVe1EquuacAJ9RJL8KYzMiuFuQw4l1pY8laSCk/SBVm4ioLGLsL4fzbszQLE6OiJdEI6+BeTqE83yHmRr3I89RNVU3IrHltsTs7CGLkB/CV8BbkpX1TGcI08J3A9AojqNEq7KzsxGBW5BqV4d4O8eomjhupBqc6Bv0eElK6JdZ/nHlvc8AXkAlU2ySzzW+4J6pcSeoSojoFgegjqO7AF0qWragdDqDItW1bFWGhE73LP4R8M/PET/WTW4PEtJzCjYatSsvE3ZU0ziJPteyHFeC8GrcEHQc2laT2e4SLTd4V1icnsiHIbkNc6eZPOhQUNR2jUCq8eJ3Mj4vh/wCxL/qVl5+LbbaliAHTvmnhZNddTI5I17pfOG+RmVLwvcTmSzKS4JITCM1pKH1I5fG5kgDxddNNRrv2aVJ8jsGWu4cT+K7rbGGxZcOy31RwgatpeWooSlPZon+1I83KKwPE3EPmbera7AFxhWxt1JS4uBG8G4QfMtSlFPyjQ99dHljm/irLq1S7dh9i0qblyPDurlRlOOFXKEgcwUOgA27z56qDBvC2MNAW2aDdLZy6SUB1IXid82jzgsGTmMsRNHGeMYkafbWzGEdN6QwWSTzHVGuoVt9Arn512G2Zh5E3JixT2Lv7HY9lQJLLweDjrGvQKT0KiAtJ71GtEL1cJV2u0y6T3fDS5j6333CPdLWoqJ+k1neWedeNcvcPuWKxe1rsFb6nwiZHU4UKUAFBJChoDprp59fPUH6OsRVKNqV4HdJrnIxYMugM2D4D9DlbeCNjeln/AOFqum4WcyWJd9veVuI1NutLmS12rww1StBcWXI5137VJHm5h2CollznbjHAFun2+wMWYR5s1c1xD8RSuRxQAITosaJ0SNB10qetXa4R78m+xZKo9wRK9ltvNeKUO8/PzDzdak2EXawtx3T1coKqBeG+bmcePwP2358Z/wBJ6u/wJf5WFeEu14jhstPSLbhtMptt3XlWUI15Tp10O1amZpZ2YzzFw9HsWIUWpMViSmSDFjFtalpSpI1JUemij0AFfv8A5542RlicvA3aPaf2vNv5/YqvDeCI091z6a6dulV/grOxVDwOscZKdoWHdNrMZ2PCvEdk0xcbQ821NCVOQH1j+0hSQPHZc066HolQ7RyqHZWg1/tVwsd5mWe7RHIk+G8pmQy4OqFjcd/nB2III3rMcqc1cXZZS5j2GpMctTEgPxpTZcZUoe5XygghQGo1B2Oh16addmrj68ZjYibv19h2ticlhLClwY5a8KlJJBXqolSgDoD5gB2U1FL0sV3rwkbLFsAPGYcqjVtSKqjZE5S3bM2/EqUu34chK57pdF6JQ0gdShBPQuEehI6nsBexwi6tPK1LbBKDwr26NgPBWKc87+yAxboq4Vlbc6eyJCiAop+VXI2CPO55q1xucuTcJ8ifMdLsmS6t55w7rWpRUo+kk1ZOJjM21Ymet2BsDoTFwRhxIahob1CZTiRy+G70gahJPU6qUfddIoqq1Sk6u28/5LDEfSIStqJW5pVbUStzUjJCWte1EqlXtRKrrmnACGqiVSqolUZjLKflfm25YbQrCWMLcnEWEnhyKiugKcjJ/wCnrukb8pI0PuSK7265LWHGEVy9ZQ4ph3FgjmXaprvI+wf0eY9R8iwP1jUPXX7FlSYUpEqHJejSG+qHWXChafkUNCKz7MUhi9LdUnf3HzHqJoV5OqhLR1gOY/M77EWXWOrA4pF1wnd2Qk9XERlOtn5Fo1T99Y2u3z0khUCYCOwx1/hVFsWemaNnaS01ih2Y2PJmsIfP1iOb767ocTOZoGnPZD3mCfz0XXyxvUH8kekZVxjuYj8e8jSoE74jL/kL/CjVAnfEZf8AIX+FWY8TmZw8qx/YVfnr5PE9mePKsX2BX56gbMnwDn7RAmP4zy95FlQJ+v8AcZf8hf4UaoE/4jL/AJC/wq1K4oM0B5Vi+wK/PXweKLNEeVYvsCvz1A2ZPgHP2ihKPEeXvImq3z/iEv8AkL/CjVb5/wAQmfZ1/hVsPFLmkPKsP2BX56+FcU+aY8qw/YFf1KMvkeAc/aKEp8R5e8iSrfP1/uEz7Ov8KJVvuHxCZ9nX+FW9XFTmoPKsH2BX9SvhXFXmsPKsH/b1f1KgXv8AAOftFVavEeUh/tbclK5U26aonYCOs/7VkWG8rcxcSOpRZsF3t9KjoHXIqmWh8q3OVP31Sl8Vua5BAXYE94t5/PWM4k4hc3r22pl3F70JpXk29huOfrJHN99GWvP/ACB+faKoqHEzM7TkHhjAsRu/Z4Yxg2xgDnbssB4rkSD+iVAcx82iAf1hWKZz54PYmsacEYHtScLYJjjwaIbICHZSR/xSnoEnfkBOp6qKuySXGXLnzFzJ0p+VJcOrjz7hcWs96lEk1xVbVAU6nrOdT+ogsGmijSEuiVSLo1UhnohK2olbmlVtRK3NEYwlrXtRKpV7USq65pwAhqolUqqJVGYyw10S6VdEujMZYRo1Uho1UZirCVRKpVUSqMxhDVvRKpVb0SqIxhCVRqpFUaqMxlhK3o10it6NdG0VYSqNVIqjVRmMsJVGrakVRq2ozFWCujVSLo1UZjCEraiVuaVW1Erc0RjCf//Z">
+<style>
+.app-header{height:auto}
+.app-header img{width:38px;height:38px;border-radius:12px;flex:none}
+.app-header h1{font-size:1.4rem;line-height:1.5rem}
+#adPicker{flex-direction:column}
+#adPicker button{width:100%;text-align:left}
+#loginLogo{width:132px;height:132px}
+#studentLoginForm,#adminLoginForm{max-width:310px;margin-inline:auto;padding:12px}
+#studentLoginForm>*+*,#adminLoginForm>*+*,#stSignupFields>*+*{margin-top:7px}
+#studentLoginForm input:not([type=checkbox]),#adminLoginForm input,#studentLoginForm button[type=submit],#adminLoginForm button[type=submit]{padding-top:7px;padding-bottom:7px}
+#profileModal>div{max-width:300px;max-height:82vh;border-radius:18px}
+#profileModal button{padding-top:5px;padding-bottom:5px;min-height:0}
+#profileModal .space-y-2>*+*{margin-top:5px}
+#screen-ad-tests form,#adCustomTestsList>div{padding:9px}
+#screen-ad-tests form>*+*,#adCustomTestsList>*+*{margin-top:6px}
+#screen-ad-tests input,#screen-ad-tests select,#screen-ad-tests button{padding-top:5px;padding-bottom:5px}
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -289,7 +306,8 @@
         </div>
       </div>
       <div class="p-3 border-t border-slate-200 bg-slate-50 shrink-0">
-        <button id="drawerLogoutBtn" type="button" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm">
+        <button type="button" data-lang class="w-full py-2 mb-2 bg-white rounded-xl border border-indigo-200 text-indigo-800 font-extrabold text-xs">🌐 भाषा: English</button>
+<button id="drawerLogoutBtn" type="button" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm">
           <span>🚪</span><span>लॉगआउट (Logout)</span>
         </button>
       </div>
@@ -386,7 +404,7 @@
         <div class="p-3 bg-gradient-to-br from-slate-900 via-indigo-900 to-indigo-700 text-white">
           <div class="flex items-center gap-3">
             <div id="profAvatar" class="w-12 h-12 rounded-full bg-white text-indigo-800 flex items-center justify-center font-extrabold text-lg shrink-0">S</div>
-            <div class="min-w-0 flex-1"><h3 id="profName" class="text-base font-extrabold truncate">छात्र</h3><p id="profMeta" class="text-[11px] text-indigo-200 truncate"></p></div>
+            <div class="min-w-0 flex-1"><h3 id="profName" class="text-base font-extrabold truncate">छात्र</h3><p id="profMeta" class="text-[11px] text-indigo-200 truncate"></p><p id="profLast" class="text-[9.5px] text-indigo-200 truncate"></p></div>
             <button type="button" id="closeProfileBtn" aria-label="बंद करें" class="w-8 h-8 rounded-full bg-white/15 text-xs font-bold shrink-0">✕</button>
           </div>
           <div class="grid grid-cols-3 divide-x divide-white/15 mt-2 rounded-xl bg-white/10 text-center"><div class="py-1"><p id="profTests" class="text-base font-extrabold">0</p><p class="text-[9.5px] font-bold text-indigo-200">कुल टेस्ट</p></div><div class="py-1"><p id="profAvg" class="text-base font-extrabold">0</p><p class="text-[9.5px] font-bold text-indigo-200">औसत स्कोर</p></div><div class="py-1"><p id="profCoins" class="text-base font-extrabold">0</p><p class="text-[9.5px] font-bold text-indigo-200">QCoins</p></div></div>
@@ -401,7 +419,8 @@
           <div><p class="px-1 mb-1 text-[10px] font-extrabold text-slate-400">मेरा खाता</p><div class="grid grid-cols-2 gap-1.5"><button type="button" id="pfEdit" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.500-7 8-7s8 2.500 8 7"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">प्रोफ़ाइल बदलें</span></button><button type="button" id="pfHistory" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">मेरे रिज़ल्ट</span></button><button type="button" id="pfCerts" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.500 14l-1.500 8 5-3 5 3-1.500-8"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">सर्टिफिकेट</span></button><button type="button" id="pfCoins" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 8h6M9 11h6M9 8c5 0 5 6 0 6l4 4"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">QCoins खाता</span></button></div></div>
           <div><p class="px-1 mb-1 text-[10px] font-extrabold text-slate-400">सहायता व सेटिंग</p><div class="grid grid-cols-2 gap-1.5"><button type="button" id="pfDoubt" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H9l-5 4z"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">डाउट पूछें</span></button><button type="button" id="pfSound" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800"><span id="pfSoundLabel">आवाज़: चालू</span></span></button><button type="button" id="pfHelp" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .9-1 1.700M12 17h.01"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">मदद</span></button></div></div>
           <div><p class="px-1 mb-1 text-[10px] font-extrabold text-slate-400">ऐप</p><div class="grid grid-cols-2 gap-1.5"><button type="button" id="pfShare" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 10.500l6.800-4M8.600 13.500l6.800 4"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">ऐप शेयर करें</span></button><button type="button" id="installAppBtn" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">ऐप इंस्टॉल करें</span></button></div></div>
-          <button id="profLogoutBtn" type="button" class="w-full py-2 rounded-xl border border-rose-200 text-rose-700 font-extrabold text-xs">लॉगआउट</button>
+          <button type="button" data-lang class="w-full py-2 rounded-xl border border-indigo-200 text-indigo-800 font-extrabold text-xs">🌐 भाषा: English</button>
+<button id="profLogoutBtn" type="button" class="w-full py-2 rounded-xl border border-rose-200 text-rose-700 font-extrabold text-xs">लॉगआउट</button>
         </div>
       </div>
     </div>
@@ -452,12 +471,13 @@
       <div class="flex items-center gap-2 min-w-0">
         <img src="data:image/jpeg;base64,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" alt="QBank" class="w-8 h-8 rounded-xl shrink-0">
         <div class="min-w-0 leading-tight">
-          <h1 class="text-sm font-extrabold truncate">QBank</h1>
-          <p id="headerSub" class="text-[10px] text-indigo-100 truncate">स्मार्ट परीक्षा पोर्टल v5.8</p>
+          <h1 class="font-extrabold truncate">QBank</h1>
+<p class="text-[11px] text-indigo-100 truncate">A bank of questions</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="headerCoinsBtn" type="button" class="hidden px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[11px] font-extrabold items-center gap-1">🪙 <span id="headerCoinsVal">0</span></button>
+        <p id="headerSub" class="hidden text-[9px] leading-tight text-right text-indigo-100 whitespace-pre-line"></p>
+<button id="headerCoinsBtn" type="button" class="hidden px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[11px] font-extrabold items-center gap-1">🪙 <span id="headerCoinsVal">0</span></button>
         <button id="headerProfileBtn" type="button" class="hidden w-8 h-8 rounded-full bg-white/20 border border-white/30 text-white flex items-center justify-center">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
         </button>
@@ -471,20 +491,25 @@
     <main id="appMain" class="app-main">
       <!-- LOGIN -->
       <section id="screen-login" class="screen active">
-        <div class="rounded-3xl px-5 py-7 text-center text-white bg-gradient-to-br from-slate-900 via-indigo-900 to-indigo-600 shadow-lg">
+        <div class="text-center text-slate-900 py-2">
           <img id="loginLogo" draggable="false" style="touch-action: manipulation" src="data:image/jpeg;base64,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" alt="QBank" class="w-24 h-24 mx-auto mb-3 rounded-2xl shadow-md select-none">
           <h2 class="text-xl font-extrabold">QBank</h2>
-          <p class="text-xs text-indigo-200 mt-1">सीखें • अभ्यास करें • आगे बढ़ें</p>
+          <p class="text-xs text-slate-500 mt-1">सीखें • अभ्यास करें • आगे बढ़ें</p>
         </div>
-        <form id="studentLoginForm" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <button type="button" data-install class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">📲 ऐप इंस्टॉल करें</button>
+<form id="studentLoginForm" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
 <h3 id="stTitle" class="text-base font-extrabold text-slate-900">छात्र लॉगिन</h3>
 <div id="stSignupFields" class="hidden space-y-3"><input id="stLoginName" type="text" placeholder="पूरा नाम"  class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"></div>
 <input id="stLoginEmail" type="email" placeholder="ईमेल" required autocomplete="email" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
 <input id="stLoginPass" type="password" placeholder="पासवर्ड (कम से कम 6 अक्षर)" required minlength="6" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
 <p id="stLoginErr" class="hidden text-xs font-semibold text-rose-600"></p>
+<div id="stTermsWrap" class="hidden">
+<label class="flex items-center gap-2 text-[11px] text-slate-700"><input id="stTerms" type="checkbox">मैं नियम व शर्तें स्वीकार करता/करती हूँ</label>
+<details class="text-[11px] text-slate-500"><summary>नियम व शर्तें पढ़ें</summary>आपका नाम, ईमेल और टेस्ट के नतीजे खाता चलाने के लिए सेव किए जाते हैं। एक खाता एक ही छात्र इस्तेमाल करे। नकल या दुरुपयोग पर खाता ब्लॉक हो सकता है।</details>
+</div>
 <button id="stSubmit" type="submit" class="w-full py-3 rounded-xl bg-indigo-700 text-white font-bold text-sm">लॉगिन करें →</button>
-<button id="stToggle" type="button" class="w-full text-xs font-bold text-indigo-700">नया खाता बनाएँ</button>
-<button id="stForgot" type="button" class="w-full text-xs text-slate-500">पासवर्ड भूल गए?</button>
+<div class="flex justify-between gap-2"><button id="stToggle" type="button" class="text-xs font-bold text-indigo-700">नया खाता बनाएँ</button>
+<button id="stForgot" type="button" class="text-xs text-slate-500">पासवर्ड भूल गए?</button></div>
 </form>
         <form id="adminLoginForm" class="hidden bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
           <div>
@@ -494,13 +519,20 @@
           <input id="adEmail" type="email" placeholder="एडमिन ईमेल" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"><input id="adPass" type="password" placeholder="पासवर्ड" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
           <p id="adLoginErr" class="hidden text-xs font-semibold text-rose-600"></p>
           <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm">एडमिन डैशबोर्ड खोलें →</button>
-          <button type="button" id="adminBackBtn" class="w-full py-2 text-xs font-bold text-slate-500">← छात्र लॉगिन पर लौटें</button>
+          <button type="button" id="adForgot" class="w-full text-xs text-slate-500">पासवर्ड भूल गए?</button>
+<button type="button" id="adminBackBtn" class="w-full py-2 text-xs font-bold text-slate-500">← छात्र लॉगिन पर लौटें</button>
         </form>
       </section>
 
       <!-- STUDENT HOME (NO subject-wise tests) -->
       <section id="screen-st-home" class="screen">
-        <div id="stHomeSticky" class="space-y-2">
+        <div class="rounded-2xl p-3 mb-3 bg-gradient-to-br from-indigo-900 to-indigo-600 text-white space-y-2 shadow">
+<div class="flex justify-between text-[11px] font-bold"><span id="stGoalText"></span><span id="stStreakText"></span></div>
+<div class="h-1.5 rounded-full bg-white/20 overflow-hidden"><div id="stGoalFill" class="h-full bg-emerald-400" style="width:0"></div></div>
+<button type="button" id="stQuickStart" class="w-full py-3 rounded-xl bg-white text-indigo-800 text-sm font-extrabold">▶ टेस्ट शुरू करें</button>
+<button type="button" id="stMistakes" class="w-full py-2 rounded-xl bg-white/15 text-xs font-extrabold disabled:opacity-50"></button>
+</div>
+<div id="stHomeSticky" class="space-y-2">
         <div id="stNoticeWrap" class="relative">
 <button type="button" data-go="screen-st-chat" class="w-full text-left bg-amber-50 border border-amber-200 rounded-2xl p-3 pr-11 flex items-start gap-2.5 shadow-sm">
           <span class="text-base leading-none mt-0.5">📢</span>
@@ -518,7 +550,7 @@
         </button>
 
         <!-- Single-Line Next Level Progress Bar -->
-        <div id="stHomeLvlCard" role="button" tabindex="0" aria-label="लेवल प्रगति" class="cursor-pointer active:bg-emerald-100 bg-emerald-50 rounded-2xl px-3 py-2 border border-emerald-200 shadow-sm">
+        <div id="stHomeLvlCard" role="button" tabindex="0" aria-label="लेवल प्रगति" class="cursor-pointer active:bg-slate-100 bg-white rounded-2xl px-3 py-2 border border-slate-200 shadow-sm">
           <div class="hidden">
             <span id="stHomeLvlLabel" class="font-extrabold text-slate-900 truncate">लेवल 1 / 10</span>
             <span id="stHomeLvlMeta" class="text-[10.5px] font-bold text-indigo-700 shrink-0">0/10 क्लियर</span>
@@ -573,6 +605,7 @@
             <button type="button" id="hubTabTests" role="tab" aria-selected="true" class="py-2.5 rounded-lg text-xs font-extrabold bg-white text-indigo-800 shadow-sm">📝 विषय टेस्ट</button>
             <button type="button" id="hubTabLevels" role="tab" aria-selected="false" class="py-2.5 rounded-lg text-xs font-extrabold text-slate-600">🏆 लेवल प्रोग्रेशन</button>
           </div>
+          <input id="stSubjectSearch" type="search" placeholder="🔍 विषय खोजें..." aria-label="विषय खोजें" class="w-full mt-2 px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
           <div id="hubLevelsCard" class="hidden bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
             <div class="flex items-center justify-between gap-2">
@@ -592,7 +625,7 @@
               </div>
               <p id="stTestLvlProgressHint" class="text-[10px] text-slate-600 font-semibold"></p>
             </div>
-            <div id="stLevelsList" class="space-y-2"></div>
+            <div id="stLevelsList" class="space-y-1"></div>
           </div>
 
           <div id="hubTestsCard" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
@@ -600,7 +633,7 @@
               <h3 class="text-sm font-extrabold text-slate-900">विषय-वार टेस्ट (Start Quiz)</h3>
               <span id="stHomeQCount" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">0 प्रश्न</span>
             </div>
-            <input id="stSubjectSearch" type="search" placeholder="🔍 विषय खोजें..." aria-label="विषय खोजें" class="w-full mb-2.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            
             <div id="stSubjectGrid" class="space-y-2"></div>
             <p id="stSubjectEmpty" class="hidden text-center text-xs text-slate-500 py-3">कोई विषय नहीं मिला।</p>
           </div>
@@ -702,7 +735,8 @@
               </div>
               <button type="button" id="redeemProBtn" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-[11px] font-extrabold shrink-0">रिडीम करें</button>
             </div>
-            <div id="ledgerEntriesList" class="space-y-1.5"></div>
+            <p class="text-[11px] font-semibold text-slate-600 p-2.5 rounded-xl bg-amber-50 border border-amber-200">🪙 QCoins से अगला लेवल अनलॉक होता है और PRO बैज मिलता है।</p>
+<div id="ledgerEntriesList" class="space-y-1.5"></div>
           </div>
         </div>
       </section>
@@ -887,6 +921,7 @@
               <label class="block text-[11px] font-bold text-slate-700 mb-1">सही उत्तर पर कॉइन</label>
               <input id="qcPerCorrect" type="number" min="0" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
             </div>
+            <label class="block text-[11px] font-bold text-slate-700">एक दिन में अधिकतम कॉइन (0 = कोई सीमा नहीं)<input id="qcDailyLimit" type="number" min="0" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" /></label>
             <div>
               <label class="block text-[11px] font-bold text-slate-700 mb-1">Pro Badge लागत</label>
               <input id="qcProCost" type="number" min="1" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
@@ -925,7 +960,9 @@
 
       <!-- ADMIN TESTS / LIVE TESTS -->
       <section id="screen-ad-tests" class="screen">
-        <form id="testGlobalSettingsForm" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+        <input id="ctSearch" type="search" placeholder="🔍 टेस्ट खोजें..." class="w-full px-3 rounded-xl bg-white border border-slate-200 text-sm">
+<div id="ctAll" class="space-y-1.5"></div>
+<form id="testGlobalSettingsForm" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
           <h3 class="text-sm font-extrabold text-slate-900">⚙️ ग्लोबल परीक्षा नियम</h3>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -963,7 +1000,10 @@
             <input id="ctQCount" type="number" min="1" max="100" value="10" required placeholder="प्रश्न संख्या" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
             <input id="ctDuration" type="number" min="1" max="180" value="10" required placeholder="मिनट" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
           </div>
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">टेस्ट बनाएँ</button>
+          <div class="grid grid-cols-2 gap-2 text-[11px] font-bold text-slate-700">
+<label class="min-w-0">शुरू (वैकल्पिक)<input id="ctStart" type="datetime-local" class="w-full min-w-0 px-2 rounded-xl bg-slate-50 border border-slate-200"></label>
+<label class="min-w-0">बंद (वैकल्पिक)<input id="ctEnd" type="datetime-local" class="w-full min-w-0 px-2 rounded-xl bg-slate-50 border border-slate-200"></label></div>
+<button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">टेस्ट बनाएँ</button>
         </form>
         <div id="adCustomTestsList" class="space-y-2"></div>
       </section>
@@ -980,7 +1020,8 @@
           <button type="button" id="adTabReport" class="py-2.5 rounded-lg text-xs font-extrabold text-slate-600">👁️ व्यू रिपोर्ट</button>
         </div>
         </div>
-        <form id="adConfigForm" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+        <div id="adPicker" class="flex flex-wrap gap-1.5"></div>
+<form id="adConfigForm" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
           <div class="flex justify-between items-center"><h3 class="text-sm font-extrabold text-slate-900">✏️ ऐड कंटेंट व सेटिंग्स</h3><span id="adLiveBadge" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full"></span></div>
           <label class="block min-w-0 text-[11px] font-bold text-slate-700">शीर्षक (Title)<input id="adTitleInput" type="text" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs mt-1" /></label>
           <label class="block text-[11px] font-bold text-slate-700">टेक्स्ट / संदेश<textarea id="adTextInput" rows="3" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs mt-1"></textarea></label>
@@ -1008,7 +1049,8 @@
         </form>
         <div id="adReportCard" class="hidden bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
           <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">👁️ व्यू रिपोर्ट</h3><div class="flex gap-1.5"><button type="button" id="adCsvBtn" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-indigo-50 border border-indigo-200 text-indigo-800">⬇ CSV</button><button type="button" id="adReportClear" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-rose-50 border border-rose-200 text-rose-700">🗑️ साफ़ करें</button></div></div>
-          <div id="adStats" class="grid grid-cols-5 gap-1 text-center"></div>
+          <div id="adRepList" class="space-y-1.5"></div>
+<div id="adStats" class="grid grid-cols-5 gap-1 text-center"></div>
           <div id="adReportList" class="space-y-1.5"></div>
         </div>
       </section>
@@ -1032,7 +1074,7 @@
         <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
           <h3 class="text-sm font-extrabold text-slate-900">💾 बैकअप और रीसेट</h3>
           <button type="button" id="exportJsonBtn" class="w-full py-2.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-xs">⬇ JSON बैकअप डाउनलोड करें</button>
-          <button type="button" id="adResetDemoBtn" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">🗑️ पूरा डेमो डेटा रीसेट करें</button>
+          <button type="button" id="adResetDemoBtn" class="hidden w-full py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">🗑️ पूरा डेमो डेटा रीसेट करें</button>
         </div>
         
       </section>
@@ -1072,12 +1114,15 @@
     </nav>
   </div>
 
-  <script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
     (function () {
       'use strict';
       const certLogo = new Image();
       certLogo.src = document.querySelector('link[rel="icon"]').href;
-      const STORE_KEY = 'qbank_next_pro_v5_8';
+      const STORE_KEY = 'qbank_live_v1';
       const LETTERS = ['A', 'B', 'C', 'D'];
 
       const BASE_SUBJECTS = [
@@ -1364,6 +1409,7 @@ SQL में दोहराव हटाकर परिणाम पाने
         }
       }
       function migrate(d) {
+(d.questions || []).forEach(q => { if (/^mathematics$/i.test(q.subject)) q.subject = 'Maths'; });
         const key = q => JSON.stringify([q.subject, String(q.question).replace(/^\[Set \d+\] /, ''), q.options, q.answer]);
         const originals = new Set(d.questions.filter(q => !/^\[Set \d+\] /.test(q.question)).map(key));
         d.questions = d.questions.filter(q => !(/^\[Set \d+\] /.test(q.question) && originals.has(key(q))));
@@ -1390,7 +1436,17 @@ SQL में दोहराव हटाकर परिणाम पाने
       function esc(s) {
         return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
-      function toast(msg, type = 'info') {
+      function miniPopup(icon, msg, ms = 1500) {
+const box = document.createElement('div');
+box.className = 'modal-backdrop open';
+box.setAttribute('role', 'status');
+box.innerHTML = `<div class="bg-white rounded-2xl px-6 py-4 shadow-2xl text-center max-w-[260px]"><div class="text-2xl">${icon}</div><p class="mt-1 text-xs font-extrabold text-slate-900 whitespace-pre-line break-words">${esc(msg)}</p></div>`;
+(document.querySelector('.app-shell') || document.body).appendChild(box);
+const close = () => box.remove();
+box.addEventListener('click', close);
+setTimeout(close, ms);
+}
+function toast(msg, type = 'info') {
         const el = document.getElementById('toast');
         if (!el) return;
         const cls = { info: 'bg-slate-900 text-white', ok: 'bg-emerald-600 text-white', warn: 'bg-amber-500 text-white', err: 'bg-rose-600 text-white' };
@@ -1488,6 +1544,7 @@ SQL में दोहराव हटाकर परिणाम पाने
         const profBtn = document.getElementById('headerProfileBtn');
         const roleBadge = document.getElementById('headerRoleBadge');
         const menuBtn = document.getElementById('adminMenuBtn');
+sub.classList.toggle('hidden', role !== 'admin');
 
         coinsBtn.classList.add('hidden'); coinsBtn.classList.remove('flex');
         profBtn.classList.add('hidden'); profBtn.classList.remove('flex');
@@ -1496,13 +1553,13 @@ SQL में दोहराव हटाकर परिणाम पाने
 
         if (role === 'student') {
           const st = currentStudent();
-          sub.textContent = `${st.name}`;
+          sub.textContent = '';
           coinsVal.textContent = String(st.coins || 0);
           coinsBtn.classList.remove('hidden'); coinsBtn.classList.add('flex');
           profBtn.classList.remove('hidden'); profBtn.classList.add('flex');
         } else if (role === 'admin') {
           const last = state.adminPrevLogin;
-          sub.textContent = last ? `पिछला लॉगिन: ${new Date(last).toLocaleString('hi-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })}` : 'पहला लॉगिन';
+          sub.textContent = last ? `लास्ट लॉगिन\n${adWhen(last)}` : 'पहला लॉगिन';
           roleBadge.classList.remove('hidden');
           const pending = state.doubts.filter(d => !d.reply).length;
           const count = document.getElementById('headerChatCount');
@@ -1535,7 +1592,7 @@ SQL में दोहराव हटाकर परिणाम पाने
         document.getElementById('appMain').scrollTop = 0;
 
         if (id === 'screen-login') showAdminLogin(false);
-        if (id.startsWith('screen-st-')) touchPresence();
+        if (id.startsWith('screen-st-') || id === 'screen-ad-dash') touchPresence();
         if (id === 'screen-st-home') renderStHome();
         if (id === 'screen-st-exam') renderStExam();
         if (id === 'screen-st-growth') renderStGrowth();
@@ -1567,10 +1624,12 @@ SQL में दोहराव हटाकर परिणाम पाने
         document.getElementById('adKpiDoubts').textContent = String(state.students.filter(x => x.lastActive > since).length);
       }
       function touchPresence() {
-        if (state.session.role !== 'student' || document.hidden) return;
+        if (document.hidden) return;
+if (state.session.role === 'admin') { state.adminSeen = Date.now(); saveState(); }
+if (state.session.role !== 'student') return;
         currentStudent().lastActive = Date.now(); saveState();
       }
-      document.addEventListener('click', () => { if (Date.now() - (currentStudent().lastActive || 0) > 60000) touchPresence(); });
+      document.addEventListener('click', () => { if (state.session.role === 'student' && Date.now() - (currentStudent().lastActive || 0) > 60000) touchPresence(); });
       setInterval(() => { touchPresence(); if (state.session.role === 'admin') paintOnline(); }, 60000);
 
       document.getElementById('headerRoleBadge').addEventListener('click', () => showScreen('screen-ad-chat'));
@@ -1687,13 +1746,19 @@ SQL में दोहराव हटाकर परिणाम पाने
         pv.test = test; pv.level = test.level || 1;
         buildPreview(); paintPreview(); pvBox.classList.add('open');
       }
-      function renderDashTests() {
+      function testState(t) {
+const c = (state.customTests || []).find(x => x.id === (t.key || t.id)) || {};
+if (!t.on || (c.end && Date.now() > Date.parse(c.end))) return ['बंद', 'bg-rose-100 border-rose-400'];
+if (c.start && Date.now() < Date.parse(c.start)) return ['होल्ड', 'bg-rose-100 border-rose-400'];
+return ['चालू', 'bg-emerald-100 border-emerald-400'];
+}
+function renderDashTests() {
         const list = allTests();
         document.getElementById('dtList').innerHTML = list.map((t, i) => `
-          <div data-row class="flex items-center gap-1.5 pr-2 rounded-xl bg-white border border-slate-200 shadow-sm"><button type="button" data-dt="${i}" class="flex-1 min-w-0 flex items-center justify-between gap-2 px-3 py-2.5 text-left">
+          <div data-row class="flex items-center gap-1.5 pr-2 rounded-xl border ${testState(t)[1]} shadow-sm"><button type="button" data-dt="${i}" class="flex-1 min-w-0 flex items-center justify-between gap-2 px-3 py-2.5 text-left">
             <span class="min-w-0"><span class="block text-xs font-extrabold text-slate-900 truncate">${t.type === 'ct' ? '⏱️ ' : ''}${esc(t.title)}</span><span class="block text-[10px] text-slate-500">${Number(t.qCount)} प्रश्न • ${t.durationMin ? Number(t.durationMin) + ' मिनट' : 'समय अपने आप'}</span></span>
-            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${t.on ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${t.on ? 'चालू' : 'बंद'} ›</span>
-          </button><button type="button" data-pv="${i}" aria-label="प्रीव्यू" class="px-2 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 text-[10px] font-extrabold shrink-0">👁 प्रीव्यू</button></div>`).join('');
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${t.on ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${testState(t)[0]} ›</span>
+</button><button type="button" data-pv="${i}" aria-label="प्रीव्यू" class="px-2 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 text-[10px] font-extrabold shrink-0">👁 प्रीव्यू</button></div>`).join('');
         filterDashTests();
         document.querySelectorAll('[data-pv]').forEach(b => b.addEventListener('click', () => openTestPreview(list[Number(b.dataset.pv)])));
         document.querySelectorAll('[data-dt]').forEach(b => b.addEventListener('click', () => {
@@ -1751,6 +1816,9 @@ SQL में दोहराव हटाकर परिणाम पाने
       function paintSound() {
         const muted = currentStudent().muted;
         pf('pfSoundLabel').textContent = `आवाज़: ${muted ? 'बंद' : 'चालू'}`;
+const icon = pf('pfSound').querySelector('svg');
+icon.querySelector('.mute-line')?.remove();
+if (muted) icon.insertAdjacentHTML('beforeend', '<path class="mute-line" d="M3 3l18 18"/>');
       }
       // प्रोफ़ाइल हर बार साफ़ हालत में खुले
       pf('headerProfileBtn').addEventListener('click', () => { pf('pfForm').classList.add('hidden'); pf('pfInfo').classList.add('hidden'); paintSound(); });
@@ -1787,15 +1855,23 @@ SQL में दोहराव हटाकर परिणाम पाने
           if (e.name !== 'AbortError') pfShowInfo([data.text, data.url].filter(Boolean).join('\n') + '\n\nऊपर का संदेश कॉपी करके भेजें।');
         }
       });
-      let installPrompt = null;
-      window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
-      pf('installAppBtn').addEventListener('click', () => {
-        if (installPrompt) { installPrompt.prompt(); installPrompt = null; return; }
-        pfShowInfo(/^https?:/.test(location.protocol)
-          ? 'Chrome के ⋮ मेनू में जाकर "होम स्क्रीन पर जोड़ें" चुनें।'
-          : 'फ़ोन में सेव फ़ाइल से ऐप इंस्टॉल नहीं होता। इंस्टॉल के लिए ऐप का ऑनलाइन लिंक होना ज़रूरी है।');
-      });
-      pf('pfHelp').addEventListener('click', () => pfShowInfo('• टेस्ट टैब से विषय चुनकर टेस्ट दें।\n• पास प्रतिशत लाने पर लेवल क्लियर होता है।\n• अगला लेवल QCoins से अनलॉक करें।\n• एक दिन में 4 लेवल तक पास हो सकते हैं।\n• कोई समस्या हो तो "डाउट पूछें" से पर्सनल संदेश भेजें।'));
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.addEventListener('appinstalled', () => { window.bip = null; toast('ऐप इंस्टॉल हो गया', 'ok'); });
+async function installApp() {
+const ua = navigator.userAgent;
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return miniPopup('✅', 'ऐप पहले से इंस्टॉल है', 3000);
+if (window.bip) { const p = window.bip; window.bip = null; p.prompt(); return; }
+if (/Android/i.test(ua) && /; wv\)|FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(ua)) {
+location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`;
+return;
+}
+miniPopup('📲', /iPhone|iPad|iPod/i.test(ua)
+? 'Safari में साइट खोलें → Share बटन → “Add to Home Screen”'
+: 'Chrome का ⋮ मेनू खोलें → “ऐप इंस्टॉल करें” या “होम स्क्रीन पर जोड़ें”', 9000);
+}
+pf('installAppBtn').addEventListener('click', () => { closeProfile(); installApp(); });
+document.querySelector('[data-install]').addEventListener('click', installApp);
+pf('pfHelp').addEventListener('click', () => pfShowInfo('• टेस्ट टैब से विषय चुनकर टेस्ट दें।\n• पास प्रतिशत लाने पर लेवल क्लियर होता है।\n• अगला लेवल QCoins से अनलॉक करें।\n• एक दिन में 4 लेवल तक पास हो सकते हैं।\n• कोई समस्या हो तो "डाउट पूछें" से पर्सनल संदेश भेजें।'));
 
       const DEMO_JSON = [{"subject": "GK", "level": 1, "question": "भारत की सबसे लंबी नदी (भारत के भीतर) कौन-सी मानी जाती है?", "options": ["गंगा", "यमुना", "नर्मदा", "कावेरी"], "answer": 0, "explanation": "भारत के भीतर गंगा की लंबाई सबसे अधिक है।"}, {"subject": "Maths", "level": 2, "question": "9 × 6 = ?", "options": ["45", "54", "56", "63"], "answer": 1, "explanation": "9 को 6 बार जोड़ने पर 54 आता है।"}, {"subject": "Science", "level": 3, "question": "पौधे वातावरण से कौन-सी गैस लेकर भोजन बनाते हैं?", "options": ["ऑक्सीजन", "नाइट्रोजन", "कार्बन डाइऑक्साइड", "हाइड्रोजन"], "answer": 2, "explanation": "प्रकाश संश्लेषण में CO₂ ली जाती है।"}];
       document.getElementById('demoJsonBtn').addEventListener('click', () => {
@@ -1829,7 +1905,7 @@ SQL में दोहराव हटाकर परिणाम पाने
         state.session = { role: null, name: '', roll: '' };
         saveState();
         showScreen('screen-login');
-        toast('लॉगआउट हो गया', 'info');
+        miniPopup('👋', 'लॉगआउट हो गया');
       }
       document.getElementById('drawerLogoutBtn').addEventListener('click', doLogout);
 
@@ -1857,6 +1933,7 @@ SQL में दोहराव हटाकर परिणाम पाने
         document.getElementById('profAvatar').textContent = (st.name || 'S').charAt(0).toUpperCase();
         document.getElementById('profName').textContent = st.name;
         document.getElementById('profMeta').textContent = st.email || '';
+document.getElementById('profLast').textContent = st.prevLogin ? `लास्ट लॉगिन: ${adWhen(st.prevLogin)}` : 'पहला लॉगिन';
         document.getElementById('profTests').textContent = String(st.attemptsCount || 0);
         document.getElementById('profAvg').textContent = `${avg}%`;
         document.getElementById('profCoins').textContent = String(st.coins || 0);
@@ -1868,8 +1945,40 @@ SQL में दोहराव हटाकर परिणाम पाने
         doLogout();
       });
 
-      function adCfg() {
-        return { id: 'ad1', enabled: true, start: '', end: '', freq: 'always', duration: 15, unit: 1, skip: true, skipAfter: 5, skipCost: 20, closeCost: 100, hideAfter: true, triggers: ['login'], videoUrl: '', gallery: '', photo: '', ctaText: '', ctaLink: '', ...state.liveAd, start: '', end: '', freq: 'always' };
+      var curAdId = '';
+const adList = () => state.ads?.length ? state.ads : [{ ...state.liveAd, id: state.liveAd?.id || 'ad1' }];
+function putAd(ad, oldId = ad.id) {
+const list = adList().slice(), i = list.findIndex(a => a.id === oldId);
+if (i < 0) list.push(ad); else list[i] = ad;
+state.ads = list; state.liveAd = list[0]; curAdId = ad.id;
+}
+function pickAd(ok) {
+const roll = String(currentStudent().roll);
+const n = id => (state.adViews || []).filter(v => v.adId === id && String(v.roll) === roll).length;
+return adList().map(a => a.id).filter(id => { curAdId = id; const c = adCfg(); return adIsLive(c) && !adDismissed(c) && ok(c, roll); }).sort((a, b) => n(a) - n(b))[0];
+}
+function renderAdPicker() {
+const cur = adCfg().id;
+$id('adPicker').innerHTML = adList().map((a, i) => `<button type="button" data-ad="${esc(a.id)}" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold ${a.id === cur ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-slate-700 border-slate-200'}">${esc(a.title || 'ऐड ' + (i + 1))} • 👁 ${(state.adViews || []).filter(v => v.adId === a.id).length}</button>`).join('')
++ '<button type="button" data-new class="px-2.5 py-1.5 rounded-lg border border-dashed border-indigo-400 text-[11px] font-bold text-indigo-700">+ नया ऐड</button><button type="button" data-del class="px-2.5 py-1.5 text-[11px] font-bold text-rose-700">यह ऐड हटाएँ</button>';
+}
+document.getElementById('adPicker').addEventListener('click', e => {
+const b = e.target.closest('button');
+if (!b) return;
+if (b.dataset.ad) { curAdId = b.dataset.ad; fillAdForm(); }
+else if ('new' in b.dataset) {
+if (adList().length >= 5) return toast('अधिकतम 5 ऐड', 'warn');
+putAd({ id: `ad_${Date.now()}` }); saveState(); fillAdForm(); setAdTab('set');
+} else askConfirm('ऐड हटाएँ?', 'यह ऐड और इसकी रिपोर्ट हट जाएगी।', () => {
+const id = adCfg().id, list = adList().filter(a => a.id !== id);
+state.ads = list.length ? list : [{ id: `ad_${Date.now()}`, enabled: false }];
+state.liveAd = state.ads[0]; curAdId = state.ads[0].id;
+state.adViews = (state.adViews || []).filter(v => v.adId !== id);
+saveState(); fillAdForm();
+});
+});
+function adCfg() {
+        return { id: 'ad1', enabled: true, start: '', end: '', freq: 'always', duration: 15, unit: 1, skip: true, skipAfter: 5, skipCost: 20, closeCost: 100, hideAfter: true, triggers: ['login'], videoUrl: '', gallery: '', photo: '', ctaText: '', ctaLink: '', ...(adList().find(a => a.id === curAdId) || adList()[0]), start: '', end: '', freq: 'always' };
       }
       function adIsLive(cfg) {
         const now = Date.now();
@@ -1984,17 +2093,18 @@ SQL में दोहराव हटाकर परिणाम पाने
         adTimer = setInterval(tick, 500);
       }
       function maybeShowAd(trigger = 'login') {
-        if (state.session.role !== 'student') return;
-        const cfg = adCfg();
-        if (!adIsLive(cfg) || !cfg.triggers.includes(trigger) || adDismissed(cfg)) return;
-        const roll = String(currentStudent().roll);
-        const seen = (state.adViews || []).filter(v => v.adId === cfg.id && String(v.roll) === roll && v.trigger === trigger && v.ts > (state.adResetAt || 0));
-        if (trigger === 'login' && seen.length) return;
-        openLiveAdModal(trigger);
-      }
-      const adWhen = ts => new Date(ts).toLocaleString('hi-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+if (state.session.role !== 'student') return;
+const id = pickAd((c, roll) => c.triggers.includes(trigger) && !(trigger === 'login' && (state.adViews || []).some(v => v.adId === c.id && String(v.roll) === roll && v.trigger === trigger && v.ts > (state.adResetAt || 0))));
+if (!id) return;
+curAdId = id;
+openLiveAdModal(trigger);
+}
+const adWhen = ts => new Date(ts).toLocaleString('hi-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
       const currentViews = () => (state.adViews || []).filter(v => v.adId === adCfg().id);
       function renderAdReport() {
+renderAdPicker();
+const cur = adCfg().id;
+document.getElementById('adRepList').innerHTML = adList().map((a, i) => `<button type="button" data-rep="${esc(a.id)}" class="w-full flex justify-between gap-2 px-3 py-2 rounded-xl border text-left text-xs font-extrabold ${a.id === cur ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-slate-800 border-slate-200'}"><span class="truncate">${esc(a.title || 'ऐड ' + (i + 1))}</span><span class="shrink-0">👁 ${(state.adViews || []).filter(v => v.adId === a.id).length} ›</span></button>`).join('');
         const views = currentViews(), byRoll = new Map();
         views.forEach(v => { const g = byRoll.get(String(v.roll)) || { ...v, n: 0 }; g.n++; byRoll.set(String(v.roll), g); });
         const count = r => views.filter(v => v.result === r).length;
@@ -2022,10 +2132,17 @@ SQL में दोहराव हटाकर परिणाम पाने
         [['adTabSet', 'adConfigForm', 'set'], ['adTabReport', 'adReportCard', 'report']].forEach(([btnId, boxId, key]) => {
           adEl(btnId).className = key === tab ? 'py-2.5 rounded-lg text-xs font-extrabold bg-white text-indigo-800 shadow-sm' : 'py-2.5 rounded-lg text-xs font-extrabold text-slate-600';
           adEl(boxId).classList.toggle('hidden', key !== tab);
-        });
+});
+adEl('adPicker').classList.toggle('hidden', tab === 'report');
         if (tab === 'report') renderAdReport();
       }
-      adEl('adTabSet').addEventListener('click', () => setAdTab('set'));
+      adEl('adRepList').addEventListener('click', e => {
+const b = e.target.closest('[data-rep]');
+if (!b) return;
+curAdId = b.dataset.rep; fillAdForm();
+adEl('adStats').scrollIntoView({ block: 'nearest' });
+});
+adEl('adTabSet').addEventListener('click', () => setAdTab('set'));
       adEl('adTabReport').addEventListener('click', () => setAdTab('report'));
       function fillAdForm() {
         const cfg = adCfg();
@@ -2043,7 +2160,7 @@ SQL में दोहराव हटाकर परिणाम पाने
         badge.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-full ' + (live ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600');
         renderAdReport();
       }
-      adEl('adEnabled').addEventListener('change', e => { state.liveAd = { ...adCfg(), enabled: e.target.checked }; saveState(); fillAdForm(); });
+      adEl('adEnabled').addEventListener('change', e => { putAd({ ...adCfg(), enabled: e.target.checked }); saveState(); fillAdForm(); });
       adEl('adPickPhoto').addEventListener('click', () => adEl('adPhotoFile').click());
       adEl('adPickVideo').addEventListener('click', () => adEl('adVideoFile').click());
       adEl('adClearMedia').addEventListener('click', () => { adDraft = { gallery: '', photo: '' }; adEl('adMediaUrl').value = adEl('adVideoUrl').value = ''; paintAdGallery(); });
@@ -2084,7 +2201,8 @@ SQL में दोहराव हटाकर परिणाम पाने
         askConfirm('रिपोर्ट साफ़ करें?', 'सभी व्यू रिकॉर्ड हट जाएँगे और ऐड छात्रों को फिर दिख सकता है।', () => { state.adViews = (state.adViews || []).filter(v => v.adId !== adCfg().id); saveState(); renderAdReport(); });
       });
       document.getElementById('stViewLiveAdBtn').addEventListener('click', () => {
-        if (adIsLive(adCfg()) && !adDismissed(adCfg())) openLiveAdModal('manual'); else toast('अभी कोई ऐड नहीं है', 'info');
+        const id = pickAd(() => true);
+if (id) { curAdId = id; openLiveAdModal('manual'); } else toast('अभी कोई ऐड नहीं है', 'info');
       });
       document.getElementById('previewAdBtn').addEventListener('click', () => openLiveAdModal(true));
       document.getElementById('closeAdModalBtn').addEventListener('click', () => leaveAd('skip'));
@@ -2167,6 +2285,7 @@ SQL में दोहराव हटाकर परिणाम पाने
       }
       document.getElementById('stLiveSearch').addEventListener('input', filterLiveTests);
       function renderStHome() {
+paintPractice();
         const st = currentStudent();
         const avg = st.attemptsCount > 0 ? Math.round((st.totalPct || 0) / st.attemptsCount) : 0;
         document.getElementById('stKpiTests').textContent = String(st.attemptsCount || 0);
@@ -2185,7 +2304,7 @@ SQL में दोहराव हटाकर परिणाम पाने
         steps.setAttribute('aria-label', `आप लेवल ${now} पर हैं`);
         steps.innerHTML = Array.from({ length: 10 }, (_, i) => {
           const n = i + 1;
-          const cls = n === now ? 'bg-indigo-700 text-white ring-2 ring-indigo-200' : st.clearedLevels?.includes(n) ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500';
+          const cls = n === now ? 'bg-indigo-700 text-white ring-2 ring-indigo-200' : st.clearedLevels?.includes(n) ? 'bg-emerald-500 text-white' : 'bg-white text-slate-600 border-2 border-slate-300';
           return `<span class="flex flex-col items-center">
             <span class="h-4 leading-4 text-sm text-indigo-700">${n === now ? '<span class="lvl-arrow inline-block">➤</span>' : ''}</span>
             <span class="w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${cls}">${n}</span>
@@ -2195,11 +2314,12 @@ SQL में दोहराव हटाकर परिणाम पाने
 
         const level = st.activeLevel || 1;
         const has = subject => state.questions.some(q => (!q.level || Number(q.level) === level) && (subject === 'ALL' || String(q.subject).toLowerCase() === String(subject).toLowerCase()));
-        const fresh = (state.customTests || []).filter(t => t.status === 'Live' && (!t.level || Number(t.level) === level) && has(t.subject))
+        const fresh = (state.customTests || []).filter(t => t.status === 'Live' && (!t.start || Date.now() >= Date.parse(t.start)) && (!t.end || Date.now() <= Date.parse(t.end)) && (!t.level || Number(t.level) === level) && has(t.subject))
           .sort((x, y) => (Number(String(y.id).split('_').pop()) || 0) - (Number(String(x.id).split('_').pop()) || 0));
         const subjectTests = getAllSubjects().filter(sub => !state.testConfig?.[sub.key]?.off && has(sub.key))
           .map(sub => ({ id: `sub:${sub.key}`, title: sub.label, subject: sub.key, qCount: state.testConfig?.[sub.key]?.qCount || 10, durationMin: state.testConfig?.[sub.key]?.durationMin || 0, isSubject: true }));
-        const liveTests = fresh.concat(subjectTests);
+        const liveTests = fresh;
+document.getElementById('stLiveSearch').classList.toggle('hidden', !liveTests.length);
         const wrap = document.getElementById('stLiveTestsWrap');
         if (liveTests.length) {
           wrap.classList.remove('hidden');
@@ -2248,7 +2368,7 @@ SQL में दोहराव हटाकर परिणाम पाने
           const cardCls = (isCleared ? 'bg-emerald-50 border-emerald-300' : canUnlock ? 'bg-amber-50 border-amber-300' : 'bg-rose-50 border-rose-200')
             + (isActive ? ' ring-2 ring-indigo-500' : '');
           const state_ = isCleared ? ['✓ क्लियर', 'text-emerald-700'] : canUnlock ? ['अनलॉक के लिए तैयार', 'text-amber-800'] : ['क्लियर नहीं', 'text-rose-700'];
-          const btnCls = 'h-8 rounded-lg text-[11px] font-extrabold shrink-0';
+          const btnCls = 'h-6 rounded-md text-[10px] font-extrabold shrink-0';
           let rightHtml = '';
           if (isUnlocked) {
             if (isCleared) rightHtml += `<button type="button" data-view-cert="${lvl.id}" aria-label="सर्टिफिकेट देखें" class="${btnCls} w-8 bg-white border border-emerald-300">📜</button>`;
@@ -2258,14 +2378,14 @@ SQL में दोहराव हटाकर परिणाम पाने
           } else {
             rightHtml = canUnlock
               ? `<button type="button" data-unlock-lvl="${lvl.id}" class="${btnCls} px-3 bg-amber-600 text-white">अनलॉक ${lvl.cost} 🪙</button>`
-              : `<span class="text-[10px] font-bold text-right text-slate-600 leading-snug">लेवल ${levels[idx - 1].id}<br>पास करें</span>`;
+              : `<span class="text-[10px] font-bold text-right text-slate-600 leading-snug">लेवल ${levels[idx - 1].id} पास करें</span>`;
             rightHtml += '<span class="text-xl leading-none shrink-0 ml-1" role="img" aria-label="लॉक">🔒</span>';
           }
           return `
-            <div class="px-3 py-3 rounded-xl border ${cardCls} flex items-center justify-between gap-3">
+            <div class="px-2.5 py-1 rounded-lg border ${cardCls} flex items-center justify-between gap-2">
               <div class="min-w-0 flex-1">
-                <p class="text-[13px] font-extrabold text-slate-900">${esc(lvl.name)}${lvl.id === 10 ? ' 🏆' : ''}</p>
-                <p class="text-[10.5px] font-semibold text-slate-500 mt-1"><span class="${state_[1]}">${state_[0]}</span> • पास ${lvl.passPct}%</p>
+                <p class="text-[11.5px] leading-tight font-extrabold text-slate-900">${esc(lvl.name)}${lvl.id === 10 ? ' 🏆' : ''}</p>
+                <p class="text-[9.5px] leading-tight font-semibold text-slate-500"><span class="${state_[1]}">${state_[0]}</span> • पास ${lvl.passPct}%</p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">${rightHtml}</div>
             </div>
@@ -2331,6 +2451,7 @@ SQL में दोहराव हटाकर परिणाम पाने
           btn.setAttribute('aria-selected', String(on));
           document.getElementById(cardId).classList.toggle('hidden', !on);
         });
+        document.getElementById('stSubjectSearch').classList.toggle('hidden', tab !== 'tests');
       }
       document.getElementById('hubTabTests').addEventListener('click', () => setHubTab('tests'));
       document.getElementById('hubTabLevels').addEventListener('click', () => setHubTab('levels'));
@@ -2341,26 +2462,50 @@ SQL में दोहराव हटाकर परिणाम पाने
         for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
         return a;
       }
-      function startExam(subject, customTest) {
+      const DAILY_GOAL = 10;
+const dayNum = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return d.toDateString(); };
+function mistakeQuestions(st) { const ids = new Set(st.mistakes || []); return state.questions.filter(q => ids.has(String(q.id))); }
+function paintPractice() {
+const st = currentStudent(), done = st.lastDay === dayNum() ? st.todayCount || 0 : 0;
+const streak = [dayNum(), dayNum(1)].includes(st.lastDay) ? st.streak || 0 : 0;
+const n = mistakeQuestions(st).length, btn = document.getElementById('stMistakes');
+document.getElementById('stGoalText').textContent = done >= DAILY_GOAL ? 'आज का लक्ष्य पूरा ✅' : `आज का लक्ष्य: ${done}/${DAILY_GOAL} प्रश्न`;
+document.getElementById('stStreakText').textContent = `🔥 ${streak} दिन`;
+document.getElementById('stGoalFill').style.width = `${Math.min(100, done / DAILY_GOAL * 100)}%`;
+btn.textContent = n ? `🔁 अपनी गलतियाँ देखें और सुधार करो (${n})` : '🔁 अभी कोई गलती बाकी नहीं';
+btn.disabled = !n;
+}
+document.getElementById('stQuickStart').addEventListener('click', () => startExam('ALL', null, true));
+document.getElementById('stMistakes').addEventListener('click', () => startExam('ALL', { title: 'मेरी गलतियाँ', qCount: 10, ids: currentStudent().mistakes || [], neg: false, practice: true }));
+function startExam(subject, customTest, daily) {
         let pool = (!subject || subject === 'ALL') ? state.questions.slice() : state.questions.filter(q => String(q.subject).toLowerCase() === String(subject).toLowerCase());
         const st = currentStudent();
         const level = st.activeLevel || 1;
         const setup = customTest || state.testConfig?.[subject || 'ALL'];
         const mix = list => setup?.shuffle === false ? list.slice() : shuffle(list);
-        pool = mix(pool.filter(q => Number(q.level) === level)).concat(mix(pool.filter(q => !q.level)));
+        pool = setup?.ids ? mix(mistakeQuestions(st)) : mix(pool.filter(q => Number(q.level) === level)).concat(mix(pool.filter(q => !q.level)));
         if (!pool.length) { toast(`लेवल ${level} के लिए इस विषय में प्रश्न नहीं हैं`, 'err'); return; }
         const maxQ = Math.min(pool.length, Number(setup?.qCount) || 10);
         // जो प्रश्न सबसे कम बार दिखे हैं वे पहले आएँ
         st.seen = st.seen || {};
-        if (setup?.rotate !== false) pool.sort((x, y) => (st.seen[x.id] || 0) - (st.seen[y.id] || 0));
-        const selected = mix(pool.slice(0, maxQ)).map(q => {
+        // सिर्फ़ रोज़ वाले टेस्ट में: एक दिन तक वही प्रश्न, अगले दिन नया सेट
+        const today = new Date().toDateString();
+        const dayKey = `daily_${level}`;
+        st.daily = Object.fromEntries(Object.entries(st.daily || {}).filter(([, v]) => v.day === today));
+        const saved = !daily ? [] : (st.daily[dayKey]?.ids || []).map(id => pool.find(q => String(q.id) === id)).filter(Boolean);
+        const repeat = saved.length === maxQ;
+        if (!repeat && setup?.rotate !== false) pool.sort((x, y) => (st.seen[x.id] || 0) - (st.seen[y.id] || 0));
+        const picked = repeat ? saved : pool.slice(0, maxQ);
+        if (daily) st.daily[dayKey] = { day: today, ids: picked.map(q => String(q.id)) };
+        if (repeat) setTimeout(() => toast('आज यही टेस्ट रहेगा, नया टेस्ट कल मिलेगा', 'info'), 300);
+const selected = mix(picked).map(q => {
           const order = mix(q.options.map((_, i) => i));
           return { ...q, options: order.map(i => q.options[i]), answer: order.indexOf(q.answer) };
         });
-        selected.forEach(q => { st.seen[q.id] = (st.seen[q.id] || 0) + 1; });
+        if (!repeat) selected.forEach(q => { st.seen[q.id] = (st.seen[q.id] || 0) + 1; });
         saveState();
         const durationSec = setup?.durationMin > 0 ? Number(setup.durationMin) * 60 : Math.max(60, selected.length * Number(state.testSettings?.secPerQuestion || 30));
-        activeExam = { subject: customTest ? customTest.title : (subject === 'ALL' ? 'All Mix' : subject), levelId: st.activeLevel || 1, neg: setup?.neg, negVal: setup?.negVal, questions: selected, answers: {}, idx: 0, timeLeft: durationSec };
+        activeExam = { subject: customTest ? customTest.title : (subject === 'ALL' ? 'All Mix' : subject), practice: !!setup?.practice, levelId: st.activeLevel || 1, neg: setup?.neg, negVal: setup?.negVal, questions: selected, answers: {}, idx: 0, timeLeft: durationSec };
         showScreen('screen-st-exam');
         maybeShowAd('testStart');
       }
@@ -2489,21 +2634,37 @@ SQL में दोहराव हटाकर परिणाम पाने
         if (!Array.isArray(st.rewarded)) st.rewarded = [];
         // प्रश्न के शब्दों से भी पहचान, ताकि दोबारा अपलोड करने पर दूसरा रिवार्ड न मिले
         const textKey = q => `t:${String(q.question).replace(/\s+/g, ' ').trim().toLowerCase()}`;
-        const fresh = [];
+        const per = Number(state.coinSettings?.coinsPerCorrect ?? 10);
+        const limit = Number(state.coinSettings?.dailyLimit ?? 100);
+        if (st.coinDay !== new Date().toDateString()) { st.coinDay = new Date().toDateString(); st.coinToday = 0; }
+        let left = limit > 0 ? Math.max(0, limit - st.coinToday) : Infinity;
+        let earnedCoins = 0, capped = false;
         details.filter(d => d.ok).forEach(d => {
           const keys = [String(d.q.id), textKey(d.q)];
-          if (!keys.some(k => st.rewarded.includes(k))) fresh.push(d);
-          keys.forEach(k => { if (!st.rewarded.includes(k)) st.rewarded.push(k); });
+          if (keys.some(k => st.rewarded.includes(k))) return;
+          if (left <= 0) { capped = true; return; }
+          const give = Math.min(per, left);
+          earnedCoins += give; left -= give;
+          st.rewarded.push(...keys);
         });
-        const earnedCoins = fresh.length * Number(state.coinSettings?.coinsPerCorrect ?? 10);
+        st.coinToday += earnedCoins;
+        if (capped) setTimeout(() => toast(`आज की कॉइन सीमा (${limit}) पूरी हो गई। अभ्यास जारी रखें!`, 'info'), 900);
         st.attemptsCount = (st.attemptsCount || 0) + 1;
+const missed = new Set(st.mistakes || []);
+details.forEach(d => d.ok ? missed.delete(String(d.q.id)) : missed.add(String(d.q.id)));
+st.mistakes = [...missed].slice(-100);
+const answered = details.filter(d => d.picked !== undefined).length;
+if (answered) {
+if (st.lastDay !== dayNum()) { st.streak = st.lastDay === dayNum(1) ? (st.streak || 0) + 1 : 1; st.todayCount = 0; st.lastDay = dayNum(); }
+st.todayCount += answered;
+}
         st.totalPct = (st.totalPct || 0) + pct;
 
         const playedLvlId = activeExam.levelId || st.activeLevel || 1;
         const levels = getLevelSettings();
         const lvlObj = levels.find(l => l.id === playedLvlId);
         let newlyIssuedCert = null;
-        const passedNow = lvlObj && pct >= Number(lvlObj.passPct || 60) && !st.clearedLevels.includes(playedLvlId);
+        const passedNow = !activeExam.practice && lvlObj && pct >= Number(lvlObj.passPct || 60) && !st.clearedLevels.includes(playedLvlId);
         const limitHit = passedNow && levelsPassedToday(st) >= DAILY_LEVEL_LIMIT;
         if (limitHit) setTimeout(() => toast(`आज ${DAILY_LEVEL_LIMIT} लेवल पूरे हो चुके हैं। यह लेवल कल दोबारा पास करें।`, 'info'), 600);
         if (passedNow && !limitHit) {
@@ -2552,11 +2713,21 @@ SQL में दोहराव हटाकर परिणाम पाने
             <p class="text-[11px] text-emerald-800 mt-1">सही उत्तर: <strong>${LETTERS[d.q.answer]}. ${esc(d.q.options[d.q.answer])}</strong></p>
             ${d.q.explanation ? `<p class="text-[10.5px] text-slate-600 mt-0.5">${esc(d.q.explanation)}</p>` : ''}
             <button type="button" data-ask="${i}" class="mt-2 px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-[11px] font-extrabold">💬 इस पर डाउट पूछें</button>
+<button type="button" data-report="${i}" class="mt-2 px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-700 text-[11px] font-extrabold">⚠️ प्रश्न गलत है</button>
           </div>
         `).join('');
 
         if (!chatCfg().enabled || !chatCfg().personal) document.querySelectorAll('[data-ask]').forEach(btn => btn.classList.add('hidden'));
-        document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-report]').forEach(btn => btn.addEventListener('click', () => {
+const d = details[Number(btn.dataset.report)];
+const text = `⚠️ प्रश्न रिपोर्ट (${d.q.subject}, लेवल ${d.q.level || 'सभी'})\n${d.q.question}\nएप में सही उत्तर: ${d.q.options[d.q.answer]}`;
+if (!state.doubts.some(x => String(x.roll) === String(st.roll) && x.text === text)) {
+state.doubts.unshift({ id: `d_${Date.now()}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, text, reply: '', time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
+saveState();
+}
+btn.disabled = true; btn.textContent = '✓ रिपोर्ट भेज दी';
+}));
+document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('click', () => {
           askedQuestion = { roll: String(st.roll), text: details[Number(btn.dataset.ask)].q.question };
           showScreen('screen-st-chat');
           setChatTab('personal');
@@ -2706,8 +2877,10 @@ SQL में दोहराव हटाकर परिणाम पाने
 
       function updateChatDot() {
         const me = String(state.session.roll);
-        const unread = state.session.role === 'student' && chatCfg().enabled && state.doubts.some(d => String(d.roll) === me && d.reply && d.seenReply !== d.reply);
-        document.querySelector('#studentNav [data-go="screen-st-chat"]').classList.toggle('has-reply', unread);
+        const unread = state.session.role === 'student' && chatCfg().enabled ? state.doubts.filter(d => String(d.roll) === me && d.reply && d.seenReply !== d.reply).length : 0;
+        const chatBtn = document.querySelector('#studentNav [data-go="screen-st-chat"]');
+        chatBtn.classList.toggle('has-reply', unread > 0);
+        chatBtn.querySelector('.nav-pill').dataset.count = unread > 99 ? '99+' : String(unread);
       }
       function renderStChat() {
         document.getElementById('stNoticesList').innerHTML = state.notices.map(n => `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-medium">${esc(n.text)}</div>`).join('');
@@ -2722,6 +2895,7 @@ SQL में दोहराव हटाकर परिणाम पाने
         personalBtn.classList.toggle('hidden', !cfg.personal);
         publicBtn.parentElement.classList.toggle('grid-cols-2', cfg.public && cfg.personal);
         const list = state.doubts.filter(d => activeChatTab === 'personal' ? (d.visibility === 'personal' && String(d.roll) === me) : (d.visibility !== 'personal' && (d.approved !== false || String(d.roll) === me)));
+        list.sort((x, y) => doubtTime(x) - doubtTime(y));
         const colors = ['bg-indigo-600', 'bg-emerald-600', 'bg-rose-600', 'bg-amber-600', 'bg-sky-600', 'bg-fuchsia-600'];
         document.getElementById('stDoubtList').innerHTML = list.map(d => {
           const name = String(d.student || '?');
@@ -2736,6 +2910,7 @@ SQL में दोहराव हटाकर परिणाम पाने
             </div>
           </div>`;
         }).join('') || '<p class="text-xs text-slate-500 text-center py-6">अभी कोई मैसेज नहीं है।</p>';
+        const msgBox = document.getElementById('stDoubtList'); msgBox.scrollTop = msgBox.scrollHeight;
         // दिख रहे जवाब पढ़े हुए माने जाएँ
         if (document.getElementById('screen-st-chat').classList.contains('active')) {
           list.filter(d => String(d.roll) === me && d.reply).forEach(d => { d.seenReply = d.reply; });
@@ -3024,7 +3199,8 @@ SQL में दोहराव हटाकर परिणाम पाने
       }
       document.getElementById('chTabDoubts').addEventListener('click', () => setChatAdminTab('doubts'));
       document.getElementById('chTabSet').addEventListener('click', () => setChatAdminTab('set'));
-      let adChatFilter = 'all';
+      let adChatFilter = 'pending';
+      const doubtTime = d => Number(String(d.id).split('_').pop()) || 0;
       const adChatEditing = new Set();
       function renderAdChat() {
         updateHeader();
@@ -3034,7 +3210,7 @@ SQL में दोहराव हटाकर परिणाम पाने
         bar.innerHTML = Object.entries(filters).map(([k, [label, test]]) => `<button type="button" data-cf="${k}" class="px-3 py-1.5 rounded-full text-[11px] font-extrabold whitespace-nowrap border ${k === adChatFilter ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-600'}">${label} ${state.doubts.filter(test).length}</button>`).join('');
         bar.querySelectorAll('[data-cf]').forEach(btn => btn.addEventListener('click', () => { adChatFilter = btn.dataset.cf; renderAdChat(); }));
         // बिना जवाब वाले सबसे ऊपर
-        const list = state.doubts.filter(filters[adChatFilter][1]).sort((x, y) => !!x.reply - !!y.reply);
+        const list = state.doubts.filter(filters[adChatFilter][1]).sort((x, y) => doubtTime(x) - doubtTime(y));
         const colors = ['bg-indigo-600', 'bg-emerald-600', 'bg-rose-600', 'bg-amber-600', 'bg-sky-600', 'bg-fuchsia-600'];
         document.getElementById('adDoubtsList').innerHTML = list.map(d => {
           const name = String(d.student || '?'), editing = !d.reply || adChatEditing.has(d.id);
@@ -3107,6 +3283,7 @@ SQL में दोहराव हटाकर परिणाम पाने
 
       function renderAdQCoins() {
         document.getElementById('qcPerCorrect').value = state.coinSettings?.coinsPerCorrect ?? 10;
+        document.getElementById('qcDailyLimit').value = state.coinSettings?.dailyLimit ?? 100;
         document.getElementById('qcProCost').value = state.coinSettings?.proBadgeCost ?? 50;
         document.getElementById('qcScratchEnabled').checked = state.coinSettings?.scratchCardEnabled !== false;
         document.getElementById('qcAdjStudent').innerHTML = state.students.map(s => `<option value="${esc(s.roll)}">${esc(s.name)} • ${esc(s.email || "")} (🪙 ${s.coins || 0})</option>`).join('');
@@ -3136,7 +3313,7 @@ SQL में दोहराव हटाकर परिणाम पाने
       });
       document.getElementById('qcoinsConfigForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        state.coinSettings = { coinsPerCorrect: Number(document.getElementById('qcPerCorrect').value || 10), proBadgeCost: Number(document.getElementById('qcProCost').value || 50), scratchCardEnabled: document.getElementById('qcScratchEnabled').checked };
+        state.coinSettings = { dailyLimit: Math.max(0, Number(document.getElementById('qcDailyLimit').value) || 0), coinsPerCorrect: Number(document.getElementById('qcPerCorrect').value || 10), proBadgeCost: Number(document.getElementById('qcProCost').value || 50), scratchCardEnabled: document.getElementById('qcScratchEnabled').checked };
         saveState(); toast('QCoins सेटिंग्स सेव हुईं', 'ok');
       });
       document.getElementById('qcoinsAdjustForm').addEventListener('submit', (e) => {
@@ -3151,6 +3328,13 @@ SQL में दोहराव हटाकर परिणाम पाने
       });
 
       function renderAdTests() {
+const all = allTests();
+document.getElementById('ctAll').innerHTML = `<h3 class="text-sm font-extrabold text-slate-900">📋 सारे टेस्ट (${all.length})</h3>` + all.map((t, i) => `<button type="button" data-all="${i}" class="w-full flex justify-between items-center gap-2 px-3 py-2 rounded-xl border ${testState(t)[1]} text-left"><span class="min-w-0 truncate text-xs font-extrabold text-slate-900">${esc(t.title)}</span><span class="shrink-0 text-[10px] font-bold ${t.on ? 'text-emerald-700' : 'text-slate-500'}">${Number(t.qCount)} प्रश्न • ${testState(t)[0]} ›</span></button>`).join('');
+const find = () => { const q = $id('ctSearch').value.trim().toLowerCase(); document.querySelectorAll('[data-all], #adCustomTestsList > div').forEach(el => el.classList.toggle('hidden', !el.textContent.toLowerCase().includes(q))); };
+$id('ctSearch').oninput = find; setTimeout(find);
+document.querySelectorAll('[data-all]').forEach(b => b.addEventListener('click', () => {
+dtSelected = all[Number(b.dataset.all)]; showScreen('screen-ad-dash'); setDashTab('set');
+}));
         document.getElementById('tsSecPerQ').value = state.testSettings?.secPerQuestion ?? 30;
         document.getElementById('tsNegVal').value = state.testSettings?.negativeMarkVal ?? 0.25;
         document.getElementById('tsNegEnabled').checked = !!state.testSettings?.negativeMarking;
@@ -3158,8 +3342,8 @@ SQL में दोहराव हटाकर परिणाम पाने
         sel.innerHTML = getAllSubjects().map(s => `<option value="${esc(s.key)}">${esc(s.label)}</option>`).join('') + `<option value="__NEW__">+ नया विषय जोड़ें (New Subject)</option>`;
         document.getElementById('ctNewSubjectWrap').classList.toggle('hidden', sel.value !== '__NEW__');
         document.getElementById('adCustomTestsList').innerHTML = (state.customTests || []).map(t => `
-          <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex items-center justify-between gap-2">
-            <div class="min-w-0"><p class="text-xs font-extrabold text-slate-900 truncate">${esc(t.title)}</p><p class="text-[10px] text-slate-500">${esc(t.subject)} • ${t.qCount} प्रश्न • ${t.durationMin} मिनट • ${t.status}</p></div>
+          <div class="rounded-2xl p-3 border ${testState({ ...t, on: t.status === 'Live' })[1]} shadow-sm flex items-center justify-between gap-2">
+<div class="min-w-0"><p class="text-xs font-extrabold text-slate-900 truncate">${esc(t.title)}</p>${t.start || t.end ? `<p class="text-[10px] font-bold text-indigo-700">🕒 ${t.start ? adWhen(t.start) : 'अभी'} से ${t.end ? adWhen(t.end) + ' तक' : ''}</p>` : ''}<p class="text-[10px] text-slate-500">${esc(t.subject)} • ${t.qCount} प्रश्न • ${t.durationMin} मिनट • ${t.status}</p></div>
             <button type="button" data-del-ct="${esc(t.id)}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-bold">हटाएं</button>
           </div>
         `).join('');
@@ -3188,7 +3372,10 @@ SQL में दोहराव हटाकर परिणाम पाने
           if (!Array.isArray(state.customSubjects)) state.customSubjects = [];
           state.customSubjects.push(sub);
         }
-        state.customTests.unshift({ id: `ct_${Date.now()}`, level: Number(document.getElementById('ctLevel').value), title: document.getElementById('ctTitle').value.trim(), subject: sub, status: document.getElementById('ctStatus').value, qCount: Number(document.getElementById('ctQCount').value || 10), durationMin: Number(document.getElementById('ctDuration').value || 10) });
+        const iso = id => $id(id).value ? new Date($id(id).value).toISOString() : '';
+const start = iso('ctStart'), end = iso('ctEnd');
+if (start && end && end <= start) { toast('बंद होने का समय शुरू के बाद रखें', 'warn'); return; }
+state.customTests.unshift({ id: `ct_${Date.now()}`, start, end, level: Number(document.getElementById('ctLevel').value), title: document.getElementById('ctTitle').value.trim(), subject: sub, status: document.getElementById('ctStatus').value, qCount: Number(document.getElementById('ctQCount').value || 10), durationMin: Number(document.getElementById('ctDuration').value || 10) });
         saveState(); e.target.reset(); renderAdTests(); toast('नया टेस्ट बन गया!', 'ok');
       });
 
@@ -3204,7 +3391,8 @@ SQL में दोहराव हटाकर परिणाम पाने
           triggers: Object.entries(AD_TRIGGERS).filter(([id]) => adEl(id).checked).map(([, t]) => t)
         };
         const changed = ['title', 'text', 'mediaUrl', 'videoUrl', 'photo'].some(k => next[k] !== (old[k] || ''));
-        state.liveAd = { ...next, id: changed ? `ad_${Date.now()}` : old.id };
+        putAd({ ...next, id: changed ? `ad_${Date.now()}` : old.id }, old.id);
+if (changed) state.adViews = (state.adViews || []).map(v => v.adId === old.id ? { ...v, adId: curAdId } : v);
         saveState(); fillAdForm(); toast('ऐड सेव हो गया', 'ok');
       });
       document.getElementById('adNoticeForm').addEventListener('submit', (e) => {
@@ -3321,7 +3509,7 @@ SQL में दोहराव हटाकर परिणाम पाने
       // ===== SERVER (Firebase) =====
 // Firebase Console > Project settings > Web app से अपनी config यहाँ चिपकाएँ
 const FIREBASE_CONFIG = { apiKey: 'AIzaSyCQ7IHnNV6fJDQphL8Fi9c5xrD-aVz-IcU', authDomain: 'qbank-a7ac4.firebaseapp.com', projectId: 'qbank-a7ac4', appId: '1:163804420409:web:1e8c280e61153725b130e8' };
-const CONTENT = ['customSubjects','coinSettings','scholarshipDesc','levelSettings','testSettings','customTests','questions','notices','liveAd'];
+const CONTENT = ['customSubjects','coinSettings','scholarshipDesc','levelSettings','testSettings','customTests','questions','notices','liveAd','ads','testConfig','chatSettings','adResetAt'];
 var auth, db, cloud = { role: null, uid: null, timer: null, sent: {}, subs: [], signing: false };
 if (window.firebase && !FIREBASE_CONFIG.apiKey.startsWith('PASTE')) {
   firebase.initializeApp(FIREBASE_CONFIG); auth = firebase.auth(); db = firebase.firestore();
@@ -3330,10 +3518,10 @@ const $id = i => document.getElementById(i);
 function showErr(id, msg) { $id(id).textContent = msg; $id(id).classList.remove('hidden'); }
 function errText(e) {
   return ({ 'auth/invalid-credential': 'ईमेल या पासवर्ड गलत है।', 'auth/email-already-in-use': 'इस ईमेल से खाता पहले से है, लॉगिन करें।',
-    'auth/weak-password': 'पासवर्ड कम से कम 6 अक्षर का रखें।', 'auth/network-request-failed': 'इंटरनेट कनेक्शन जाँचें।' })[e.code] || e.message;
+    'auth/invalid-email': 'ईमेल सही नहीं है।', 'auth/too-many-requests': 'बहुत बार कोशिश हुई, थोड़ी देर बाद करें।', 'auth/weak-password': 'पासवर्ड कम से कम 6 अक्षर का रखें।', 'auth/network-request-failed': 'इंटरनेट कनेक्शन जाँचें।' })[e.code] || e.message;
 }
 const mine = (list, roll) => list.filter(x => String(x.roll) === String(roll));
-function studentDoc(st) { return JSON.stringify({ student: st, attempts: mine(state.attempts, st.roll), doubts: mine(state.doubts, st.roll) }); }
+function studentDoc(st) { return JSON.stringify({ student: st, attempts: mine(state.attempts, st.roll), doubts: mine(state.doubts, st.roll), adViews: mine(state.adViews || [], st.roll).length ? mine(state.adViews, st.roll).slice(0, 50) : undefined }); }
 function writeIfChanged(path, json, data) {
   if (cloud.sent[path] === json) return;
   cloud.sent[path] = json;
@@ -3357,6 +3545,7 @@ function applyStudent(uid, json) {
   state.students = state.students.filter(s => s.uid !== uid).concat({ ...d.student, uid });
   state.attempts = other(state.attempts).concat(d.attempts);
   state.doubts = other(state.doubts).concat(d.doubts);
+state.adViews = other(state.adViews || []).concat(d.adViews || []).sort((x, y) => y.ts - x.ts);
 }
 function refresh() {
   localStorage.setItem(STORE_KEY, JSON.stringify(state));
@@ -3369,12 +3558,12 @@ function watch(ref, fn) {
     fn(snap); ok();
   }, fail)));
 }
-function clearPersonal() { state.students = []; state.attempts = []; state.doubts = []; state.session = { role: null, name: '', roll: '' }; }
+function clearPersonal() { state.students = []; state.attempts = []; state.doubts = []; state.adViews = []; state.session = { role: null, name: '', roll: '' }; }
 function stopSync() { cloud.subs.forEach(u => u()); cloud.subs = []; cloud.role = null; cloud.uid = null; cloud.sent = {}; }
 async function startSync(user) {
   stopSync(); clearPersonal(); cloud.uid = user.uid;
   const isAdmin = (await db.doc('admins/' + user.uid).get()).exists;
-  await watch(db.doc('app/content'), s => { if (s.exists) { cloud.sent['app/content'] = s.data().json; Object.assign(state, JSON.parse(s.data().json)); if (cloud.role) refresh(); } });
+  await watch(db.doc('app/content'), s => { if (s.exists) { cloud.sent['app/content'] = s.data().json; Object.assign(state, JSON.parse(s.data().json)); (state.questions || []).forEach(q => { if (/^mathematics$/i.test(q.subject)) q.subject = 'Maths'; }); if (cloud.role) refresh(); } });
   if (isAdmin) {
     await watch(db.collection('students'), q => { q.docChanges().forEach(c => { if (c.type !== 'removed') applyStudent(c.doc.id, c.doc.data().json); }); if (cloud.role) refresh(); });
     state.session = { role: 'admin', name: 'Admin', roll: '' };
@@ -3389,8 +3578,9 @@ async function startSync(user) {
         state.students = state.students.filter(s => s.uid !== d.id).concat({ ...d.data(), uid: d.id, roll: 'u_' + d.id.slice(0, 6) }); });
       if (cloud.role) refresh();
     });
-    state.session = { role: 'student', name: st.name, roll: st.roll };
-  }
+    st.prevLogin = st.lastLogin || 0; st.lastLogin = Date.now();
+state.session = { role: 'student', name: st.name, roll: st.roll };
+}
   cloud.role = state.session.role; saveState();
   showScreen(isAdmin ? 'screen-ad-dash' : 'screen-st-home');
   if (!isAdmin) { maybeShowAd(); resumeScratch(); }
@@ -3399,22 +3589,104 @@ function cloudLogout() {
   if (!auth) return;
   flush(); stopSync(); clearPersonal(); auth.signOut();
 }
+// छात्र का ईमेल वेरिफ़ाई हुए बिना लॉगिन नहीं (एडमिन पर लागू नहीं)
+async function needsVerification(user) {
+if (user.emailVerified) return false;
+await user.reload();
+if (auth.currentUser.emailVerified) { await auth.currentUser.getIdToken(true); return false; }
+return !(await db.doc('admins/' + user.uid).get()).exists;
+}
+async function sendVerification(user) {
+auth.languageCode = 'hi';
+let text = `${user.email} पर वेरिफ़िकेशन लिंक भेजा गया है।\nलिंक दबाएँ, फिर लॉगिन करें।\nInbox और Spam दोनों देखें।`;
+try { await user.sendEmailVerification(); }
+catch (e) {
+if (e.code !== 'auth/too-many-requests') throw e;
+text = 'लिंक पहले भेजा जा चुका है।\nInbox और Spam देखें, या कुछ देर बाद कोशिश करें।';
+}
+miniPopup('📧', text, 8000);
+}
+// Apps Script वेब ऐप का /exec लिंक यहाँ डालें (खाली रहने पर ईमेल लिंक जाएगा)
+const OTP_URL = '';
+async function otpCall(user, action, code) {
+const res = await fetch(OTP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, code, idToken: await user.getIdToken() }) });
+return res.json();
+}
+// सही OTP पर true, रद्द करने पर false
+function askOtp(user) {
+return new Promise(resolve => {
+const box = document.createElement('div');
+box.className = 'modal-backdrop open';
+box.setAttribute('role', 'dialog');
+box.innerHTML = `<form class="w-full max-w-[300px] bg-white rounded-2xl p-4 shadow-2xl text-center space-y-2.5">
+<h3 class="text-sm font-extrabold text-slate-900">ईमेल OTP डालें</h3>
+<p class="text-[11px] text-slate-500 break-words">${esc(user.email)}</p>
+<input inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-label="6 अंकों का OTP" class="w-full py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-xl font-extrabold tracking-[0.4em]">
+<p data-msg class="text-[11px] font-semibold text-slate-600">OTP भेज रहे हैं...</p>
+<button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold disabled:opacity-50">वेरिफ़ाई करें</button>
+<div class="flex justify-between text-xs font-bold"><button type="button" data-resend class="text-indigo-700">दोबारा भेजें</button><button type="button" data-cancel class="text-slate-500">रद्द करें</button></div></form>`;
+(document.querySelector('.app-shell') || document.body).appendChild(box);
+const input = box.querySelector('input'), msg = box.querySelector('[data-msg]'), ok = box.querySelector('[type=submit]');
+const done = value => { box.remove(); resolve(value); };
+const run = async (action, code) => {
+try {
+const out = await otpCall(user, action, code);
+if (!out.ok) msg.textContent = out.error;
+return out.ok;
+} catch (e) { msg.textContent = 'सर्वर से संपर्क नहीं हुआ। इंटरनेट जाँचें।'; return false; }
+};
+const send = async () => { msg.textContent = 'OTP भेज रहे हैं...'; if (await run('send')) msg.textContent = 'OTP भेज दिया है। Inbox और Spam देखें।'; };
+box.querySelector('form').addEventListener('submit', async e => {
+e.preventDefault(); ok.disabled = true;
+if (await run('verify', input.value.trim())) return done(true);
+ok.disabled = false;
+});
+box.querySelector('[data-resend]').addEventListener('click', send);
+box.querySelector('[data-cancel]').addEventListener('click', () => done(false));
+send();
+});
+}
 async function enter(user, errId) {
-  try { await startSync(user); }
-  catch (e) { stopSync(); clearPersonal(); await auth.signOut(); showScreen('screen-login'); showErr(errId, errText(e)); }
+try {
+if (await needsVerification(user)) {
+if (OTP_URL && await askOtp(user)) { await user.reload(); await user.getIdToken(true); await startSync(user); return; }
+if (!OTP_URL) await sendVerification(user);
+await auth.signOut(); showScreen('screen-login');
+showErr(errId, OTP_URL ? 'लॉगिन के लिए ईमेल OTP से खाता वेरिफ़ाई करें।' : 'पहले ईमेल में आए लिंक से खाता वेरिफ़ाई करें।');
+return;
+}
+await startSync(user);
+}
+catch (e) { stopSync(); clearPersonal(); await auth.signOut(); showScreen('screen-login'); showErr(errId, errText(e)); }
 }
 let signup = false;
 $id('stToggle').addEventListener('click', () => {
   signup = !signup;
   $id('stSignupFields').classList.toggle('hidden', !signup);
+$id('stTermsWrap').classList.toggle('hidden', !signup);
+$id('stTerms').required = signup;
   $id('stTitle').textContent = signup ? 'नया खाता' : 'छात्र लॉगिन';
   $id('stSubmit').textContent = signup ? 'खाता बनाएँ →' : 'लॉगिन करें →';
   $id('stToggle').textContent = signup ? 'पहले से खाता है? लॉगिन करें' : 'नया खाता बनाएँ';
 });
-$id('stForgot').addEventListener('click', () => {
-  const email = $id('stLoginEmail').value.trim();
-  if (!auth || !email) return showErr('stLoginErr', auth ? 'पहले अपना ईमेल लिखें।' : 'सर्वर अभी सेट नहीं है।');
-  auth.sendPasswordResetEmail(email).then(() => toast('खाता होने पर रीसेट लिंक ईमेल पर भेजा गया', 'ok')).catch(e => showErr('stLoginErr', errText(e)));
+$id('stForgot').addEventListener('click', async () => {
+const email = $id('stLoginEmail').value.trim(), btn = $id('stForgot');
+$id('stLoginErr').classList.add('hidden');
+if (!auth) return showErr('stLoginErr', 'सर्वर से कनेक्शन नहीं हुआ। इंटरनेट जाँचकर पेज रीलोड करें।');
+if (!/^\S+@\S+\.\S+$/.test(email)) return showErr('stLoginErr', 'पहले ऊपर अपना सही ईमेल लिखें।');
+btn.disabled = true; btn.textContent = 'भेज रहे हैं...';
+try {
+auth.languageCode = 'hi';
+await auth.sendPasswordResetEmail(email);
+miniPopup('📧', `अगर ${email} पर खाता है, तो रीसेट लिंक भेज दिया गया है।\nInbox और Spam दोनों देखें।`, 6000);
+} catch (e) { showErr('stLoginErr', errText(e)); }
+btn.disabled = false; btn.textContent = 'पासवर्ड भूल गए?';
+});
+$id('adForgot').addEventListener('click', async () => {
+const email = $id('adEmail').value.trim();
+if (!auth || !/^\S+@\S+\.\S+$/.test(email)) return showErr('adLoginErr', 'पहले ऊपर अपना सही ईमेल लिखें।');
+try { await auth.sendPasswordResetEmail(email); miniPopup('📧', 'रीसेट लिंक भेज दिया गया है। Inbox और Spam देखें।', 6000); }
+catch (e) { showErr('adLoginErr', errText(e)); }
 });
 async function submitLogin(e, emailId, passId, errId) {
   e.preventDefault();
@@ -3431,15 +3703,46 @@ async function submitLogin(e, emailId, passId, errId) {
       const roll = 'u_' + user.uid.slice(0, 10);
       const st = { name, roll, email, uid: user.uid, attemptsCount: 0, coins: 0, totalPct: 0, pro: false, blocked: false, unlockedLevel: 1, clearedLevels: [], levelCertificates: {}, ledger: [] };
       await db.doc('students/' + user.uid).set({ json: JSON.stringify({ student: st, attempts: [], doubts: [] }) });
+if (signup) $id('stToggle').click();
     }
     $id(passId).value = '';
     await enter(user, errId);
   } catch (x) { showErr(errId, errText(x)); }
   cloud.signing = false;
 }
-fSt.addEventListener('submit', e => submitLogin(e, 'stLoginEmail', 'stLoginPass', 'stLoginErr'));
-fAd.addEventListener('submit', e => submitLogin(e, 'adEmail', 'adPass', 'adLoginErr'));
 
+
+
+$id('studentLoginForm').addEventListener('submit', e => submitLogin(e, 'stLoginEmail', 'stLoginPass', 'stLoginErr'));
+$id('adminLoginForm').addEventListener('submit', e => submitLogin(e, 'adEmail', 'adPass', 'adLoginErr'));
+// भाषा: इंटरफ़ेस के शब्द बदलते हैं; प्रश्न, सूचना और संदेश जैसे लिखे गए वैसे रहते हैं
+const EN = [["अपनी गलतियाँ देखें और सुधार करो", "Review and fix your mistakes"], ["नया / लाइव टेस्ट बनाएँ", "Create new / live test"], ["अभी कोई गलती बाकी नहीं", "No mistakes left"], ["लाइव घोषणा / ऐड देखें", "See live announcement / ad"], ["ऐड कंटेंट व सेटिंग्स", "Ad content and settings"], ["ग्लोबल परीक्षा नियम", "Global exam rules"], ["परीक्षा सबमिट करें", "Submit exam"], ["नया प्रश्न जोड़ें", "Add new question"], ["ऐड पॉप-अप मैनेजर", "Ad popup manager"], ["सूचना पोस्ट करें", "Post a notice"], ["नेगेटिव मार्किंग", "Negative marking"], ["टेस्ट शुरू करें", "Start test"], ["शुरू (वैकल्पिक)", "Start (optional)"], ["पासवर्ड भूल गए?", "Forgot password?"], ["प्रोफ़ाइल बदलें", "Edit profile"], ["सहायता व सेटिंग", "Help and settings"], ["ऐप इंस्टॉल करें", "Install app"], ["लास्ट लॉगिन", "Last login"], ["लेवल प्रोग्रेशन", "Level progress"], ["एडवांस कंट्रोल", "Advanced controls"], ["विषय-वार टेस्ट", "Subject tests"], ["बंद (वैकल्पिक)", "End (optional)"], ["नया खाता बनाएँ", "Create account"], ["बैकअप और रीसेट", "Backup and reset"], ["भाषा: English", "Language: हिंदी"], ["छात्र डाउट्स", "Student doubts"], ["व्यू रिपोर्ट", "View report"], ["टेस्ट इतिहास", "Test history"], ["टेस्ट का नाम", "Test name"], ["छात्र संख्या", "Students"], ["मेरे रिज़ल्ट", "My results"], ["ऐप शेयर करें", "Share app"], ["आज का लक्ष्य", "Today’s goal"], ["प्रश्न बैंक", "Question bank"], ["यह ऐड हटाएँ", "Delete this ad"], ["टेस्ट खोजें", "Search tests"], ["टेस्ट बनाएँ", "Create test"], ["छात्र लॉगिन", "Student login"], ["QCoins खाता", "QCoins ledger"], ["ताज़ा सूचना", "Latest notice"], ["उत्तर हटाएं", "Clear answer"], ["छात्र सूची", "Student list"], ["चैट सेटिंग", "Chat settings"], ["डाउट पूछें", "Ask a doubt"], ["टेस्ट सूची", "Test list"], ["सारे टेस्ट", "All tests"], ["लाइव टेस्ट", "Live test"], ["विषय टेस्ट", "Subject tests"], ["कुल प्रश्न", "Total questions"], ["लॉगिन करें", "Log in"], ["सर्टिफिकेट", "Certificate"], ["पहला लॉगिन", "First login"], ["विषय खोजें", "Search subjects"], ["ऐड सेटिंग", "Ad settings"], ["नया टेस्ट", "New test"], ["कुल टेस्ट", "Total tests"], ["औसत स्कोर", "Average score"], ["शुरू करें", "Start"], ["रद्द करें", "Cancel"], ["साफ़ करें", "Clear"], ["मेरा खाता", "My account"], ["सही उत्तर", "Correct answer"], ["लीडरबोर्ड", "Leaderboard"], ["डैशबोर्ड", "Dashboard"], ["डाउट चैट", "Doubt chat"], ["सेटिंग्स", "Settings"], ["नेविगेशन", "Navigation"], ["बंद करें", "Close"], ["सेव करें", "Save"], ["पूरा नाम", "Full name"], ["पासवर्ड", "Password"], ["नया ऐड", "New ad"], ["सेटिंग", "Settings"], ["प्रश्न", "Questions"], ["ऑनलाइन", "Online"], ["लॉगआउट", "Logout"], ["क्लियर", "cleared"], ["परिणाम", "Result"], ["पब्लिक", "Public"], ["पर्सनल", "Personal"], ["शीर्षक", "Title"], ["छात्र", "Students"], ["टेस्ट", "Test"], ["ग्रोथ", "Growth"], ["होल्ड", "Hold"], ["हटाएँ", "Delete"], ["हटाएं", "Delete"], ["आवाज़", "Sound"], ["देखें", "View"], ["पिछला", "Previous"], ["रैंक", "Rank"], ["चालू", "On"], ["ईमेल", "Email"], ["लेवल", "Level"], ["विषय", "Subject"], ["मिनट", "min"], ["अगला", "Next"], ["चैट", "Chat"], ["होम", "Home"], ["बंद", "Off"], ["मदद", "Help"], ["दिन", "days"], ["सभी", "All"], ["ऐड", "Ad"], ["ऐप", "App"]];
+const NO_TR = '#examQText,#examOptionsBox,#stNoticesList,#stLatestNotice,#stDoubtList,#adDoubtsList,#adQListBox,#resAnswerKey,#adModalTitle,#adModalText,script,style,textarea';
+let lang = 'hi';
+try { lang = localStorage.getItem('qbank_lang') || 'hi'; } catch (e) {}
+const seenText = new WeakMap();
+function tr(node, key, value, write) {
+const all = seenText.get(node) || {};
+let r = all[key];
+if (!r || r.out !== value) r = { src: value };
+r.out = lang === 'en' ? EN.reduce((t, [hi, en]) => t.split(hi).join(en), r.src) : r.src;
+all[key] = r; seenText.set(node, all);
+if (r.out !== value) write(r.out);
+}
+function translate() {
+const root = document.querySelector('.app-shell');
+const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+for (let n; (n = walk.nextNode());) if (!n.parentElement.closest(NO_TR)) tr(n, 'text', n.nodeValue, v => { n.nodeValue = v; });
+root.querySelectorAll('[placeholder]').forEach(el => tr(el, 'ph', el.placeholder, v => { el.placeholder = v; }));
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+lang = lang === 'en' ? 'hi' : 'en';
+try { localStorage.setItem('qbank_lang', lang); } catch (e) {}
+document.documentElement.lang = lang;
+translate();
+}));
+new MutationObserver(translate).observe(document.querySelector('.app-shell'), { subtree: true, childList: true, characterData: true });
+translate();
 // Clean Boot
 showScreen('screen-login');
 if (auth) auth.onAuthStateChanged(u => { if (u && !cloud.signing && !cloud.role) enter(u, 'stLoginErr'); });
