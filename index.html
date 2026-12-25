@@ -888,6 +888,7 @@
           <input id="bulkFileInput" type="file" accept=".csv,.json" class="w-full text-[11px] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
             <button type="button" id="demoJsonBtn" class="w-full mt-2 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold">⬇ डेमो JSON फ़ाइल डाउनलोड करें</button>
             <p class="mt-1.5 text-[10.5px] text-slate-500 leading-relaxed">answer: 0 = A, 1 = B, 2 = C, 3 = D • level: 1-10 (0 = सभी लेवल)</p>
+            <button type="button" id="removeDupBtn" class="w-full mt-2 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-extrabold">🧹 डुप्लिकेट प्रश्न हटाएँ</button>
         </div>
         <form id="singleQForm" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
           <h3 class="text-sm font-extrabold text-slate-900">➕ नया प्रश्न जोड़ें</h3>
@@ -1474,8 +1475,13 @@ SQL में दोहराव हटाकर परिणाम पाने
         if (d.session.role === 'student' && !d.session.roll) d.session = { role: null, name: '', roll: '' };
         return d;
       }
+      // फ़ोन की स्टोरेज भर जाए तो प्रश्न छोड़कर बाकी सेव करें (प्रश्न सर्वर से आ जाते हैं)
+      function storeLocal() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+        catch (e) { try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...state, questions: undefined })); } catch (e2) {} }
+      }
       function saveState() {
-        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+        storeLocal();
   cloudPush();
       }
       function esc(s) {
@@ -3216,11 +3222,52 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
         };
         const at = editingQId ? state.questions.findIndex(x => String(x.id) === editingQId) : -1;
         const edited = at >= 0;
+        if (state.questions.some((x, i) => i !== at && qKey(x) === qKey(data))) { toast('यह प्रश्न पहले से मौजूद है', 'warn'); return; }
         if (edited) state.questions[at] = data; else state.questions.unshift(data);
         saveState(); stopQEdit(); renderAdQBank();
         if (edited) setQbTab('bank');
         toast(edited ? 'प्रश्न अपडेट हुआ!' : 'प्रश्न जुड़ गया!', 'ok');
       });
+      // वही प्रश्न + वही विकल्प (किसी भी क्रम में) = डुप्लिकेट
+      function qKey(x) {
+        const n = v => String(v ?? '').normalize('NFC').toLowerCase().replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+        return JSON.stringify([n(x.question).replace(/^\[set \d+\] /, '').replace(/[\s?।:]+$/, ''), (x.options || []).map(n).sort()]);
+      }
+      function addUnique(good, total) {
+        const seen = new Set(state.questions.map(qKey));
+        const fresh = good.filter(x => { const k = qKey(x); if (seen.has(k)) return false; seen.add(k); return true; });
+        if (fresh.length) { state.questions = fresh.concat(state.questions); saveState(); renderAdQBank(); }
+        const dup = good.length - fresh.length, bad = total - good.length;
+        toast(`${fresh.length} नए प्रश्न जुड़े${dup ? `, ${dup} डुप्लिकेट छोड़े` : ''}${bad ? `, ${bad} गलत छोड़े` : ''}`, fresh.length ? 'ok' : 'warn');
+      }
+      // हर डुप्लिकेट समूह में सबसे पुराना प्रश्न (सूची में सबसे नीचे) बचता है
+      function uniqueQuestions(list) {
+        const seen = new Set();
+        return [...list].reverse().filter(x => { const k = qKey(x); if (seen.has(k)) return false; seen.add(k); return true; }).reverse();
+      }
+      document.getElementById('removeDupBtn').addEventListener('click', () => {
+        const n = state.questions.length - uniqueQuestions(state.questions).length;
+        if (!n) { toast('कोई डुप्लिकेट प्रश्न नहीं मिला', 'ok'); return; }
+        askConfirm('डुप्लिकेट हटाएँ?', `${n} डुप्लिकेट प्रश्न हमेशा के लिए हटेंगे। हर प्रश्न की एक कॉपी बचेगी।`, () => {
+          state.questions = uniqueQuestions(state.questions); saveState(); renderAdQBank(); toast(`${n} डुप्लिकेट हटाए गए`, 'ok');
+        });
+      });
+      function parseCsv(text) {
+        const rows = []; let row = [], cell = '', quoted = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (quoted) {
+            if (ch !== '"') cell += ch;
+            else if (text[i + 1] === '"') { cell += '"'; i++; }
+            else quoted = false;
+          } else if (ch === '"' && !cell) quoted = true;
+          else if (ch === ',') { row.push(cell); cell = ''; }
+          else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+          else if (ch !== '\r') cell += ch;
+        }
+        row.push(cell); rows.push(row);
+        return rows.filter(r => r.some(v => v.trim()));
+      }
       document.getElementById('bulkFileInput').addEventListener('change', (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -3237,19 +3284,22 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
                 if (!x?.question || !Array.isArray(x.options) || x.options.length < 2 || !Number.isInteger(answer) || answer < 0 || answer >= x.options.length) return;
                 good.push({ id: `qb_${Date.now()}_${i}`, level: Number(x.level) || 0, subject: String(x.subject || 'GK').trim(), question: String(x.question), options: x.options.map(String), answer, explanation: x.explanation || '' });
               });
-              state.questions.unshift(...good); saveState(); renderAdQBank();
-              toast(`${good.length} प्रश्न अपलोड हुए${arr.length > good.length ? `, ${arr.length - good.length} गलत होने से छोड़े` : ''}`, good.length ? 'ok' : 'err');
+              addUnique(good, arr.length);
             } else {
-              const lines = String(reader.result).split(/\r?\n/).filter(Boolean);
-              lines.slice(1).forEach((ln, i) => {
-                const c = ln.split(',');
-                if (c.length >= 6) state.questions.unshift({ id: `qc_${Date.now()}_${i}`, level: Number(c[8]) || 0, subject: c[0].trim(), question: c[1].trim(), options: [c[2], c[3], c[4], c[5]], answer: Math.max(0, Number(c[6] || 0)), explanation: c[7] || '' });
+              const rows = parseCsv(String(reader.result).replace(/^\uFEFF/, '')).slice(1);
+              const good = [];
+              rows.forEach((r, i) => {
+                const c = r.map(v => v.trim());
+                const answer = /^[A-D]$/i.test(c[6]) ? 'ABCD'.indexOf(c[6].toUpperCase()) : /^[0-3]$/.test(c[6]) ? Number(c[6]) : -1;
+                if (!c[1] || !c[2] || !c[3] || !c[4] || !c[5] || answer < 0) return;
+                good.push({ id: `qc_${Date.now()}_${i}`, level: Number(c[8]) || 0, subject: c[0] || 'GK', question: c[1], options: c.slice(2, 6), answer, explanation: c[7] || '' });
               });
-              saveState(); renderAdQBank(); toast('CSV अपलोड सफल', 'ok');
+              addUnique(good, rows.length);
             }
           } catch (err) { toast('फ़ाइल फ़ॉर्मेट सही नहीं है', 'err'); }
         };
         reader.readAsText(file);
+        e.target.value = '';
       });
 
       let adStLimit = 20;
@@ -3648,15 +3698,70 @@ function errText(e) {
 }
 const mine = (list, roll) => list.filter(x => String(x.roll) === String(roll));
 function studentDoc(st) { return JSON.stringify({ student: st, attempts: mine(state.attempts, st.roll), doubts: mine(state.doubts, st.roll), adViews: mine(state.adViews || [], st.roll).length ? mine(state.adViews, st.roll).slice(0, 50) : undefined }); }
+// बड़ा डेटा gzip करके सेव होता है (Firestore की सीमा: 1 MB प्रति डॉक्यूमेंट)
+async function packJson(json) {
+  if (json.length < 200000 || !window.CompressionStream) return json;
+  const bytes = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return 'gz:' + btoa(bin);
+}
+async function unpackJson(v) {
+  if (!v.startsWith('gz:')) return v;
+  const bytes = Uint8Array.from(atob(v.slice(3)), c => c.charCodeAt(0));
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+// प्रश्न 400-400 के हिस्सों (app/q_0, app/q_1 ...) में सेव होते हैं
+const Q_PART = 400;
+function textHash(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return t.length + '_' + h; }
+function writeContent() {
+  const rev = [...(state.questions || [])].reverse(), parts = [];
+  for (let i = 0; i < rev.length; i += Q_PART) parts.push(JSON.stringify(rev.slice(i, i + Q_PART)));
+  const qParts = parts.map(textHash);
+  const json = JSON.stringify({ ...Object.fromEntries(CONTENT.filter(k => k !== 'questions').map(k => [k, state[k]])), qParts });
+  if (cloud.sent['app/content'] === json) return;
+  const changed = parts.map((t, i) => ({ path: 'app/q_' + i, t, h: qParts[i] })).filter(p => cloud.sent[p.path] !== p.h);
+  cloud.sent['app/content'] = json;
+  changed.forEach(p => cloud.sent[p.path] = p.h);
+  const sent = cloud.sent;
+  const fail = e => { delete sent['app/content']; changed.forEach(p => delete sent[p.path]); toast('सर्वर पर सेव नहीं हुआ: ' + (e.code || e.message), 'err'); };
+  cloud.chain = (cloud.chain || Promise.resolve()).then(async () => {
+    const batch = db.batch();
+    for (const p of changed) batch.set(db.doc(p.path), { json: await packJson(p.t) });
+    batch.set(db.doc('app/content'), { json: await packJson(json) });
+    batch.commit().then(() => { if (changed.length) toast('प्रश्न सर्वर पर सेव हो गए', 'ok'); }).catch(fail);
+  }).catch(fail);
+}
+async function readContent(packed) {
+  const j = await unpackJson(packed), d = JSON.parse(j);
+  if (d.qParts) {
+    const cache = cloud.cache || (cloud.cache = {});
+    const lists = await Promise.all(d.qParts.map(async (h, i) => {
+      if (cache[i] && cache[i].h === h) return cache[i].t;
+      const snap = await db.doc('app/q_' + i).get();
+      if (!snap.exists) throw new Error('प्रश्न का हिस्सा नहीं मिला');
+      const t = await unpackJson(snap.data().json);
+      cache[i] = { h: textHash(t), t };
+      return t;
+    }));
+    lists.forEach((t, i) => cloud.sent['app/q_' + i] = textHash(t));
+    d.questions = lists.flatMap(t => JSON.parse(t)).reverse();
+    delete d.qParts;
+  }
+  cloud.sent['app/content'] = j;
+  Object.assign(state, d);
+}
 function writeIfChanged(path, json, data) {
   if (cloud.sent[path] === json) return;
   cloud.sent[path] = json;
-  db.doc(path).set(data || { json }).catch(e => { delete cloud.sent[path]; toast('सर्वर पर सेव नहीं हुआ: ' + e.code, 'err'); });
+  const fail = e => { delete cloud.sent[path]; toast('सर्वर पर सेव नहीं हुआ: ' + (e.code || e.message), 'err'); };
+  const send = v => { db.doc(path).set(v).catch(fail); };
+  send(data || { json });
 }
 function flush() {
   clearTimeout(cloud.timer);
   if (!cloud.role) return;
-  if (cloud.role === 'admin') writeIfChanged('app/content', JSON.stringify(Object.fromEntries(CONTENT.map(k => [k, state[k]]))));
+  if (cloud.role === 'admin') writeContent();
   state.students.filter(s => s.uid && (cloud.role === 'admin' || s.uid === cloud.uid)).forEach(s => {
     writeIfChanged('students/' + s.uid, studentDoc(s));
     const p = { name: s.name, attemptsCount: s.attemptsCount || 0, totalPct: s.totalPct || 0, pro: !!s.pro, unlockedLevel: s.unlockedLevel || 1, clearedLevels: s.clearedLevels || [] };
@@ -3674,22 +3779,23 @@ function applyStudent(uid, json) {
 state.adViews = other(state.adViews || []).concat(d.adViews || []).sort((x, y) => y.ts - x.ts);
 }
 function refresh() {
-  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  storeLocal();
   const id = document.querySelector('.screen.active')?.id;
   if (!activeExam && id && id !== 'screen-login') showScreen(id);
 }
 function watch(ref, fn) {
+  let queue = Promise.resolve();
   return new Promise((ok, fail) => cloud.subs.push(ref.onSnapshot(snap => {
     if (snap.metadata && snap.metadata.hasPendingWrites) return ok();
-    fn(snap); ok();
+    queue = queue.then(() => fn(snap)).then(ok, e => { fail(e); toast('डेटा लोड नहीं हुआ: ' + (e.code || e.message), 'err'); });
   }, fail)));
 }
 function clearPersonal() { state.students = []; state.attempts = []; state.doubts = []; state.adViews = []; state.session = { role: null, name: '', roll: '' }; }
-function stopSync() { cloud.subs.forEach(u => u()); cloud.subs = []; cloud.role = null; cloud.uid = null; cloud.sent = {}; }
+function stopSync() { cloud.subs.forEach(u => u()); cloud.subs = []; cloud.role = null; cloud.uid = null; cloud.sent = {}; cloud.cache = {}; }
 async function startSync(user) {
   stopSync(); clearPersonal(); cloud.uid = user.uid;
   const isAdmin = (await db.doc('admins/' + user.uid).get()).exists;
-  await watch(db.doc('app/content'), s => { if (s.exists) { cloud.sent['app/content'] = s.data().json; Object.assign(state, JSON.parse(s.data().json)); (state.questions || []).forEach(q => { if (/^mathematics$/i.test(q.subject)) q.subject = 'Maths'; }); if (cloud.role) refresh(); } });
+  await watch(db.doc('app/content'), async s => { if (s.exists) { await readContent(s.data().json); (state.questions || []).forEach(q => { if (/^mathematics$/i.test(q.subject)) q.subject = 'Maths'; }); if (cloud.role) refresh(); } });
   if (isAdmin) {
     await watch(db.collection('students'), q => { q.docChanges().forEach(c => { if (c.type !== 'removed') applyStudent(c.doc.id, c.doc.data().json); }); if (cloud.role) refresh(); });
     state.session = { role: 'admin', name: 'Admin', roll: '' };
@@ -3713,7 +3819,7 @@ state.session = { role: 'student', name: st.name, roll: st.roll };
 }
 function cloudLogout() {
   if (!auth) return;
-  flush(); stopSync(); clearPersonal(); auth.signOut();
+  flush(); const done = cloud.chain || Promise.resolve(); stopSync(); clearPersonal(); done.then(() => auth.signOut());
 }
 // छात्र का ईमेल वेरिफ़ाई हुए बिना लॉगिन नहीं (एडमिन पर लागू नहीं)
 async function needsVerification(user) {
