@@ -290,7 +290,7 @@
 .lvl-dot.now{background:#2563eb;border-color:#2563eb;color:#fff;animation:lvlBlink 1s ease-in-out infinite}
 @keyframes lvlBlink{50%{opacity:.3;box-shadow:0 0 0 4px #bfdbfe}}
 .app-main:has(#screen-st-exam.active #examHubView:not(.hidden) #hubLevelsCard:not(.hidden)){padding:8px 10px 76px}
-#screen-st-exam.active:has(#examHubView:not(.hidden):has(#hubLevelsCard:not(.hidden))){height:100%}
+#screen-st-exam.active:has(#examHubView:not(.hidden) #hubLevelsCard:not(.hidden)){height:100%}
 #examHubView:not(.hidden):has(#hubLevelsCard:not(.hidden)){height:100%;gap:6px}
 #examHubView:not(.hidden):has(#hubLevelsCard:not(.hidden)) .st-sticky{position:static;margin:0;padding:0}
 #examHubView:not(.hidden):has(#hubLevelsCard:not(.hidden)) [role=tablist] button{padding-top:6px;padding-bottom:6px}
@@ -635,18 +635,12 @@
           <div class="st-sticky ">
           <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70" role="tablist">
             <button type="button" id="hubTabTests" role="tab" aria-selected="true" class="py-2.5 rounded-lg text-xs font-extrabold bg-white text-indigo-800 shadow-sm">📝 विषय टेस्ट</button>
-            <button type="button" id="hubTabLevels" role="tab" aria-selected="false" class="py-2.5 rounded-lg text-xs font-extrabold text-slate-600">🏆 लेवल प्रोग्रेशन</button>
+            <button type="button" id="hubTabLevels" role="tab" aria-selected="false" class="py-2.5 rounded-lg text-xs font-extrabold text-slate-600">My Level</button>
           </div>
           <input id="stSubjectSearch" type="search" placeholder="🔍 विषय खोजें..." aria-label="विषय खोजें" class="w-full mt-2 px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
           <div id="hubLevelsCard" class="hidden bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="text-sm font-extrabold text-slate-900">🏆 10-लेवल प्रोग्रेशन (QCoins)</h3>
-                
-              </div>
-              <span id="stCurrentLevelBadge" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 shrink-0">लेवल 1</span>
-            </div>
+            
             <div class="hidden">
               <div class="flex items-center justify-between gap-2 text-[11px]">
                 <span id="stTestLvlProgressLabel" class="font-extrabold text-indigo-950 truncate">अगले लेवल की दूरी</span>
@@ -657,7 +651,7 @@
               </div>
               <p id="stTestLvlProgressHint" class="text-[10px] text-slate-600 font-semibold"></p>
             </div>
-            <div class="text-center text-2xl leading-none"><span class="lvl-trophy" role="img" aria-label="ट्रॉफी">🏆</span></div>
+            <div class="relative text-center text-3xl leading-none py-1"><span id="stCurrentLevelBadge" class="absolute right-0 top-2 text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 shrink-0">लेवल 1</span><span class="lvl-trophy" role="img" aria-label="ट्रॉफी">🏆</span></div>
             <div id="stLevelsList" class="space-y-1"></div>
           </div>
 
@@ -2454,7 +2448,7 @@ document.getElementById('stLiveSearch').classList.toggle('hidden', !liveTests.le
             rightHtml = canUnlock
               ? `<button type="button" data-unlock-lvl="${lvl.id}" class="${btnCls} px-3 bg-amber-600 text-white">अनलॉक ${lvl.cost} 🪙</button>`
               : `<span class="text-[10px] font-bold text-right text-slate-600 leading-snug">लेवल ${levels[idx - 1].id} पास करें</span>`;
-            rightHtml += '<span class="text-xl leading-none shrink-0 ml-1" role="img" aria-label="लॉक">🔒</span>';
+            rightHtml += '<span class="text-[11px] leading-none shrink-0 ml-1" role="img" aria-label="लॉक">🔒</span>';
           }
           return `
             <div class="lvl-row">
@@ -2550,7 +2544,7 @@ btn.disabled = !n;
 }
 document.getElementById('stQuickStart').addEventListener('click', () => startExam('ALL', null, true));
 document.getElementById('stMistakes').addEventListener('click', () => startExam('ALL', { title: 'मेरी गलतियाँ', qCount: 10, ids: currentStudent().mistakes || [], neg: false, practice: true }));
-function startExam(subject, customTest, daily) {
+function startExam(subject, customTest, daily, agreed) {
         let pool = (!subject || subject === 'ALL') ? state.questions.slice() : state.questions.filter(q => String(q.subject).toLowerCase() === String(subject).toLowerCase());
         const st = currentStudent();
         const level = st.activeLevel || 1;
@@ -2558,6 +2552,16 @@ function startExam(subject, customTest, daily) {
         const mix = list => setup?.shuffle === false ? list.slice() : shuffle(list);
         pool = setup?.ids ? mix(mistakeQuestions(st)) : mix(pool.filter(q => Number(q.level) === level)).concat(mix(pool.filter(q => !q.level)));
         if (!pool.length) { toast(`लेवल ${level} के लिए इस विषय में प्रश्न नहीं हैं`, 'err'); return; }
+        if (!customTest && !agreed && st.clearedLevels?.includes(level)) {
+          askConfirm(`लेवल ${level} पहले से क्लियर है`, `यह टेस्ट दोबारा देने पर आपका लेवल वापस ${level} पर आ जाएगा। लेवल ${level} से आगे का क्लियर हट जाएगा और आगे के लेवल फिर से अनलॉक करने होंगे। क्या टेस्ट देना है?`, () => {
+            const cur = currentStudent();
+            cur.clearedLevels = cur.clearedLevels.filter(id => id < level);
+            cur.unlockedLevel = cur.activeLevel = level;
+            unlockAsked.clear(); saveState(); updateHeader();
+            startExam(subject, customTest, daily, true);
+          });
+          return;
+        }
         const maxQ = Math.min(pool.length, Number(setup?.qCount) || 10);
         // जो प्रश्न सबसे कम बार दिखे हैं वे पहले आएँ
         st.seen = st.seen || {};
@@ -2708,11 +2712,13 @@ const selected = mix(picked).map(q => {
         // प्रश्न के शब्दों से भी पहचान, ताकि दोबारा अपलोड करने पर दूसरा रिवार्ड न मिले
         const textKey = q => `t:${String(q.question).replace(/\s+/g, ' ').trim().toLowerCase()}`;
         const per = Number(state.coinSettings?.coinsPerCorrect ?? 10);
-        const limit = Number(state.coinSettings?.dailyLimit ?? 100);
+        const MIN_CORRECT = 3; // इससे कम सही हों तो इस अटेम्प्ट में कोई कॉइन नहीं
+        // एडमिन की सीमा (0 = कोई सीमा नहीं)
+        const limit = Number(state.coinSettings?.dailyCap ?? 0);
         if (st.coinDay !== new Date().toDateString()) { st.coinDay = new Date().toDateString(); st.coinToday = 0; }
-        let left = limit > 0 ? Math.max(0, limit - st.coinToday) : Infinity;
+        let left = limit > 0 ? Math.max(0, limit - (st.coinToday || 0)) : Infinity;
         let earnedCoins = 0, capped = false;
-        details.filter(d => d.ok).forEach(d => {
+        if (correct >= MIN_CORRECT) details.filter(d => d.ok).forEach(d => {
           const keys = [String(d.q.id), textKey(d.q)];
           if (keys.some(k => st.rewarded.includes(k))) return;
           if (left <= 0) { capped = true; return; }
@@ -2720,7 +2726,8 @@ const selected = mix(picked).map(q => {
           earnedCoins += give; left -= give;
           st.rewarded.push(...keys);
         });
-        st.coinToday += earnedCoins;
+        else setTimeout(() => toast(`कॉइन पाने के लिए कम से कम ${MIN_CORRECT} प्रश्न सही करें`, 'info'), 900);
+        st.coinToday = (st.coinToday || 0) + earnedCoins;
         if (capped) setTimeout(() => toast(`आज की कॉइन सीमा (${limit}) पूरी हो गई। अभ्यास जारी रखें!`, 'info'), 900);
         st.attemptsCount = (st.attemptsCount || 0) + 1;
 const missed = new Set(st.mistakes || []);
@@ -3359,7 +3366,7 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
 
       function renderAdQCoins() {
         document.getElementById('qcPerCorrect').value = state.coinSettings?.coinsPerCorrect ?? 10;
-        document.getElementById('qcDailyLimit').value = state.coinSettings?.dailyLimit ?? 100;
+        document.getElementById('qcDailyLimit').value = state.coinSettings?.dailyCap ?? 0;
         document.getElementById('qcProCost').value = state.coinSettings?.proBadgeCost ?? 50;
         document.getElementById('qcScratchEnabled').checked = state.coinSettings?.scratchCardEnabled !== false;
         document.getElementById('qcAdjStudent').innerHTML = state.students.map(s => `<option value="${esc(s.roll)}">${esc(s.name)} • ${esc(s.email || "")} (🪙 ${s.coins || 0})</option>`).join('');
@@ -3389,7 +3396,7 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
       });
       document.getElementById('qcoinsConfigForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        state.coinSettings = { dailyLimit: Math.max(0, Number(document.getElementById('qcDailyLimit').value) || 0), coinsPerCorrect: Number(document.getElementById('qcPerCorrect').value || 10), proBadgeCost: Number(document.getElementById('qcProCost').value || 50), scratchCardEnabled: document.getElementById('qcScratchEnabled').checked };
+        state.coinSettings = { dailyCap: Math.max(0, Number(document.getElementById('qcDailyLimit').value) || 0), coinsPerCorrect: Number(document.getElementById('qcPerCorrect').value || 10), proBadgeCost: Number(document.getElementById('qcProCost').value || 50), scratchCardEnabled: document.getElementById('qcScratchEnabled').checked };
         saveState(); toast('QCoins सेटिंग्स सेव हुईं', 'ok');
       });
       document.getElementById('qcoinsAdjustForm').addEventListener('submit', (e) => {
