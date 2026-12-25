@@ -1709,6 +1709,87 @@ if (state.session.role !== 'student') return;
       function setDashTab(tab) {
 document.getElementById('dtSetBox').classList.toggle('hidden', tab !== 'set');
 }
+      function allTests() {
+        const subjects = getAllSubjects().map(sub => {
+          const c = state.testConfig?.[sub.key] || {};
+          return { type: 'sub', key: sub.key, title: sub.label, qCount: c.qCount || 10, durationMin: c.durationMin || 0, on: !c.off };
+        });
+        const extra = c => ({ shuffle: c.shuffle !== false, rotate: c.rotate !== false, neg: c.neg ?? !!state.testSettings?.negativeMarking, negVal: c.negVal ?? Number(state.testSettings?.negativeMarkVal ?? 0.25) });
+        subjects.forEach(x => Object.assign(x, extra(state.testConfig?.[x.key] || {})));
+        const custom = (state.customTests || []).map(t => ({ type: 'ct', key: t.id, title: t.title, qCount: t.qCount, durationMin: t.durationMin, level: t.level || 0, on: t.status === 'Live', ...extra(t) }));
+        return custom.concat(subjects);
+      }
+      function fillDashForm() {
+        const t = allTests().find(x => dtSelected && x.type === dtSelected.type && x.key === dtSelected.key);
+        document.getElementById('dtEmpty').classList.toggle('hidden', !!t);
+        document.getElementById('dtForm').classList.toggle('hidden', !t);
+        if (!t) return;
+        document.getElementById('dtTitle').value = t.title;
+        document.getElementById('dtTitle').disabled = t.type === 'sub';
+        document.getElementById('dtCount').value = t.qCount;
+        document.getElementById('dtMin').value = t.durationMin || 0;
+        document.getElementById('dtOn').checked = t.on;
+        document.getElementById('dtShuffle').checked = t.shuffle;
+        document.getElementById('dtRotate').checked = t.rotate;
+        document.getElementById('dtNeg').checked = t.neg;
+        document.getElementById('dtNegVal').value = t.negVal;
+        document.getElementById('dtLevelRow').classList.toggle('hidden', t.type === 'sub');
+        document.getElementById('dtLevel').value = String(t.level || 0);
+        document.getElementById('dtDelete').classList.toggle('hidden', t.type === 'sub');
+      }
+      function filterDashTests() {
+        const q = document.getElementById('dtSearch').value.trim().toLowerCase();
+        document.querySelectorAll('#dtList [data-row]').forEach(r => r.classList.toggle('hidden', !r.querySelector('[data-dt] span').textContent.toLowerCase().includes(q)));
+      }
+      document.getElementById('dtSearch').addEventListener('input', filterDashTests);
+      // प्रीव्यू: छात्र जैसा दृश्य; कुछ सेव नहीं होता, कॉइन नहीं जुड़ते
+      const pv = { test: null, level: 1, qs: [], idx: 0, picks: {} };
+      const pvBox = document.createElement('div');
+      pvBox.className = 'modal-backdrop';
+      pvBox.setAttribute('role', 'dialog');
+      pvBox.innerHTML = '<div id="pvBody" class="w-full max-w-sm bg-slate-50 rounded-3xl p-3 shadow-2xl max-h-[90vh] overflow-y-auto space-y-2.5"></div>';
+      document.body.appendChild(pvBox);
+      function buildPreview() {
+        const t = pv.test;
+        const custom = t.type === 'ct' ? state.customTests.find(x => x.id === t.key) : null;
+        const subject = custom ? custom.subject : t.key;
+        const mix = list => t.shuffle ? shuffle(list) : list.slice();
+        const all = state.questions.filter(q => subject === 'ALL' || String(q.subject).toLowerCase() === String(subject).toLowerCase());
+        pv.qs = mix(all.filter(q => Number(q.level) === pv.level)).concat(mix(all.filter(q => !q.level))).slice(0, Number(t.qCount) || 10)
+          .map(q => ({ question: q.question, options: mix(q.options) }));
+        pv.idx = 0; pv.picks = {};
+      }
+      function paintPreview() {
+        const t = pv.test, q = pv.qs[pv.idx];
+        const secs = t.durationMin ? t.durationMin * 60 : Math.max(60, pv.qs.length * Number(state.testSettings?.secPerQuestion || 30));
+        const body = document.getElementById('pvBody');
+        body.innerHTML = `
+          <div class="flex items-center justify-between gap-2"><span class="text-[10px] font-extrabold px-2 py-1 rounded-full bg-amber-200 text-amber-900">प्रीव्यू</span>
+            <select id="pvLevel" aria-label="लेवल" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold">${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}" ${n === pv.level ? 'selected' : ''}>लेवल ${n}</option>`).join('')}</select>
+            <button type="button" id="pvClose" aria-label="बंद करें" class="w-8 h-8 rounded-full bg-white border border-slate-200 text-xs font-bold">✕</button></div>
+          <div class="p-3 rounded-2xl bg-indigo-900 text-white flex justify-between gap-2 text-xs font-extrabold"><span class="truncate">${esc(t.title)}</span><span class="shrink-0">⏱ ${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}</span></div>
+          ${q ? `<div class="p-3 rounded-2xl bg-white border border-slate-200 space-y-2">
+              <p class="text-[10px] font-bold text-slate-500">प्रश्न ${pv.idx + 1} / ${pv.qs.length}${t.neg ? ` • गलत पर −${Number(t.negVal)}` : ''}</p>
+              <p class="text-sm font-extrabold text-slate-900">${esc(q.question)}</p>
+              ${q.options.map((o, i) => `<button type="button" data-pick="${i}" class="w-full text-left p-2.5 rounded-xl border text-xs font-semibold ${pv.picks[pv.idx] === i ? 'bg-indigo-50 border-indigo-500' : 'bg-white border-slate-200'}">${'ABCD'[i] || i + 1}. ${esc(o)}</button>`).join('')}
+            </div>
+            <div class="grid grid-cols-2 gap-2"><button type="button" data-step="-1" ${pv.idx ? '' : 'disabled'} class="py-2.5 rounded-xl bg-slate-200 text-xs font-extrabold disabled:opacity-40">← पिछला</button><button type="button" data-step="1" ${pv.idx < pv.qs.length - 1 ? '' : 'disabled'} class="py-2.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold disabled:opacity-40">अगला →</button></div>`
+          : '<p class="text-xs text-slate-500 text-center py-4">इस लेवल के लिए प्रश्न नहीं हैं।</p>'}`;
+        document.getElementById('pvClose').addEventListener('click', () => pvBox.classList.remove('open'));
+        document.getElementById('pvLevel').addEventListener('change', e => { pv.level = Number(e.target.value); buildPreview(); paintPreview(); });
+        body.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => { pv.picks[pv.idx] = Number(b.dataset.pick); paintPreview(); }));
+        body.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { pv.idx += Number(b.dataset.step); paintPreview(); }));
+      }
+      function openTestPreview(test) {
+        pv.test = test; pv.level = test.level || 1;
+        buildPreview(); paintPreview(); pvBox.classList.add('open');
+      }
+      function testState(t) {
+const c = (state.customTests || []).find(x => x.id === (t.key || t.id)) || {};
+if (!t.on || (c.end && Date.now() > Date.parse(c.end))) return ['बंद', 'bg-rose-100 border-rose-400'];
+if (c.start && Date.now() < Date.parse(c.start)) return ['होल्ड', 'bg-rose-100 border-rose-400'];
+return ['चालू', 'bg-emerald-100 border-emerald-400'];
+}
 function renderDashTests() {
         const list = allTests();
         document.getElementById('dtList').innerHTML = list.map((t, i) => `
@@ -3705,20 +3786,17 @@ stopSync(); clearPersonal(); setDashTab('list'); closeDrawer(); auth.signOut();
 state.session = { role: null, name: '', roll: '' }; saveState(); showScreen('screen-login'); hideSplash();
 miniPopup('🔒', 'एडमिन दूसरे डिवाइस पर लॉगिन हुआ है, इसलिए यहाँ से लॉगआउट कर दिया गया।', 6000);
 }
-// एडमिन का एक समय में एक ही सेशन; लास्ट लॉगिन सर्वर पर रहता है
+// एडमिन का एक समय में एक ही सेशन: सबसे नया लॉगिन (auth_time) ही मान्य है।
+// एक ही ब्राउज़र के सभी टैब का auth_time एक होता है, इसलिए वे एक-दूसरे को लॉगआउट नहीं करते
+async function authTime() { return Number((await auth.currentUser.getIdTokenResult()).claims.auth_time); }
 async function claimAdmin() {
-const ref = db.doc('app/adminSession'), d = (await ref.get()).data();
-let sid = ''; try { sid = localStorage.getItem('qbank_admin_sid') || ''; } catch (e) {}
-if (!cloud.signing && d && d.sid !== sid) return false;
-if (cloud.signing || !d) {
-sid = Date.now().toString(36) + Math.random().toString(36).slice(2);
-try { localStorage.setItem('qbank_admin_sid', sid); } catch (e) {}
-await ref.set({ sid, prev: (d && d.last) || 0, last: Date.now() });
-}
-cloud.subs.push(ref.onSnapshot(snap => {
+const ref = db.doc('app/adminSession'), mine = await authTime(), d = (await ref.get()).data() || {};
+if (d.at > mine) return false;
+if (!(d.at === mine)) await ref.set({ at: mine, prev: d.last || 0, last: Date.now() });
+cloud.subs.push(ref.onSnapshot(async snap => {
 const x = snap.data();
-if (!x || snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
-if (x.sid !== sid) return kickAdmin();
+if (!x || snap.metadata.hasPendingWrites || snap.metadata.fromCache || !auth.currentUser) return;
+if (x.at > await authTime()) return kickAdmin();
 state.adminPrevLogin = x.prev; state.adminLastLogin = x.last;
 if (cloud.role) refresh();
 }, e => toast('सेशन जाँच नहीं हुई: ' + (e.code || e.message), 'err')));
