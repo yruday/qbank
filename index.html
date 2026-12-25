@@ -814,6 +814,7 @@
             <p id="adKpiDoubts" class="text-xl font-extrabold text-emerald-600 mt-0.5">0</p>
           </button>
         </div>
+<div id="adDashAds" class="hidden"></div>
         <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70">
           <button type="button" id="dtTabList" class="py-2.5 rounded-lg text-xs font-extrabold bg-white text-indigo-800 shadow-sm">📋 टेस्ट सूची</button>
           <button type="button" id="dtTabSet" class="py-2.5 rounded-lg text-xs font-extrabold text-slate-600">➕ नया टेस्ट बनाएँ</button>
@@ -905,7 +906,7 @@
           <h3 class="text-sm font-extrabold text-slate-900 mb-2.5">👥 छात्र सूची <span id="adStCount" class="text-[11px] font-bold text-slate-500"></span></h3>
           <div class="flex gap-2 mb-2.5">
             <input id="adStSearch" type="search" placeholder="नाम खोजें" aria-label="छात्र खोजें" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-            <select id="adStFilter" aria-label="छात्र फ़िल्टर" class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"><option value="all">सभी</option><option value="blocked">ब्लॉक</option><option value="pro">PRO</option></select>
+            <select id="adStFilter" aria-label="छात्र फ़िल्टर" class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"><option value="all">सभी</option><option value="blocked">ब्लॉक</option><option value="pro">PRO</option><option value="online">🟢 ऑनलाइन</option></select>
           </div>
           <div id="adStudentsList" class="space-y-1.5"></div>
           <button type="button" id="adStMore" class="hidden w-full mt-2.5 py-2.5 rounded-xl bg-indigo-50 text-indigo-800 text-xs font-extrabold">और दिखाएँ</button>
@@ -1659,7 +1660,15 @@ sub.classList.toggle('hidden', role !== 'admin');
       });
 
 
-      document.getElementById('adDoubtsCard').addEventListener('click', () => showScreen('screen-ad-students'));
+      document.getElementById('adDoubtsCard').addEventListener('click', () => {
+document.getElementById('adStSearch').value = '';
+document.getElementById('adStFilter').value = 'online'; adStLimit = 20;
+showScreen('screen-ad-students'); renderAdStudents();
+});
+// दूसरे रास्ते से छात्र सूची खोलने पर सभी छात्र दिखें
+document.addEventListener('click', e => {
+if (e.target.closest('[data-go="screen-ad-students"],[data-drawer-go="screen-ad-students"]')) document.getElementById('adStFilter').value = 'all';
+}, true);
       // "ऑनलाइन" = पिछले 5 मिनट में इसी डिवाइस पर सक्रिय छात्र (असली ऑनलाइन गिनती के लिए सर्वर चाहिए)
       function paintOnline() {
         const since = Date.now() - 5 * 60000;
@@ -3054,7 +3063,30 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
       });
 
       // Admin Functions
-      function renderAdDash() {
+      let dashAdIds = [], dashAdAt = 0;
+function paintDashAds() {
+const box = document.getElementById('adDashAds'), keep = curAdId;
+const ads = adList().map(a => { curAdId = a.id; const c = adCfg(); return adIsLive(c) ? { ...c, id: a.id } : null; }).filter(Boolean);
+curAdId = keep;
+dashAdIds = ads.map(a => a.id);
+box.classList.toggle('hidden', !ads.length);
+if (!ads.length) { box.innerHTML = ''; return; }
+dashAdAt %= ads.length;
+const c = ads[dashAdAt], yt = String(c.videoUrl || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+const img = c.gallery === 'video' ? '' : yt ? `https://img.youtube.com/vi/${yt[1]}/hqdefault.jpg` : c.videoUrl ? '' : (c.photo || c.mediaUrl || '');
+const video = c.gallery === 'video' || c.videoUrl;
+box.innerHTML = `<button type="button" id="dashAdCard" class="w-full text-left rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm">
+${img ? `<img src="${esc(img)}" alt="" class="w-full h-32 object-contain bg-slate-900" />` : video ? '<span class="flex h-32 items-center justify-center bg-slate-900 text-3xl">🎬</span>' : ''}
+<span class="block px-3 py-2"><span class="block text-xs font-extrabold text-slate-900 truncate">📢 ${esc(c.title || 'लाइव घोषणा')}</span><span class="block text-[11px] text-slate-500 truncate">${esc(c.text || '')}</span></span></button>`
++ (ads.length > 1 ? `<div class="flex justify-center gap-1.5 mt-1.5">${ads.map((a, i) => `<button type="button" data-slide="${i}" aria-label="ऐड ${i + 1}" class="h-2 rounded-full ${i === dashAdAt ? 'w-5 bg-indigo-700' : 'w-2 bg-slate-300'}"></button>`).join('')}</div>` : '');
+document.getElementById('dashAdCard').onclick = () => { curAdId = c.id; openLiveAdModal(true); };
+box.querySelectorAll('[data-slide]').forEach(b => b.onclick = () => { dashAdAt = Number(b.dataset.slide); paintDashAds(); });
+}
+setInterval(() => {
+if (dashAdIds.length > 1 && document.getElementById('screen-ad-dash').classList.contains('active')) { dashAdAt++; paintDashAds(); }
+}, 4000);
+function renderAdDash() {
+paintDashAds();
         document.getElementById('adKpiQs').textContent = String(state.questions.length);
         document.getElementById('adKpiStudents').textContent = String(state.students.length);
         document.getElementById('adKpiLive').textContent = String(allTests().filter(t => t.on).length);
@@ -3288,7 +3320,7 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
         const q = document.getElementById('adStSearch').value.trim().toLowerCase();
         const f = document.getElementById('adStFilter').value;
         const list = state.students
-          .filter(s => (f === 'all' || (f === 'blocked' ? s.blocked : s.pro)) && `${s.name} ${s.roll}`.toLowerCase().includes(q))
+          .filter(s => (f === 'all' || (f === 'online' ? s.lastActive > Date.now() - 5 * 60000 : f === 'blocked' ? s.blocked : s.pro)) && `${s.name} ${s.roll}`.toLowerCase().includes(q))
           .sort((a, b) => String(a.name).localeCompare(String(b.name), 'hi'));
         document.getElementById('adStCount').textContent = `(${list.length} / ${state.students.length})`;
         document.getElementById('adStMore').classList.toggle('hidden', list.length <= adStLimit);
