@@ -269,7 +269,7 @@
 #headerProfileBtn img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .app-header h1{font-size:1.4rem;line-height:1.5rem}
 #adPicker{flex-direction:column}
-#adPicker button{width:100%;text-align:left}
+#adPicker button[data-new]{width:100%}
 #loginLogo{width:132px;height:132px}
 #studentLoginForm,#adminLoginForm{max-width:310px;margin-inline:auto;padding:12px}
 #studentLoginForm>*+*,#adminLoginForm>*+*,#stSignupFields>*+*{margin-top:7px}
@@ -319,6 +319,27 @@
 #dtSetBox:not(.hidden){position:fixed;inset:0;z-index:79;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;padding:16px;background:rgba(15,23,42,.55)}
 #dtSetBox>:not(.hidden){width:100%;max-width:360px;flex-shrink:0;background:#fff;border-radius:18px;padding:14px}
 .dt-on{background:#e0f2fe;border-color:#7dd3fc}
+</style>
+<style>
+#profileModal>div{max-height:96dvh}
+#profileModal #pfDpPriv,#profileModal div.grid>button,#profileModal div.grid>a{height:42px;min-height:42px;padding-top:0;padding-bottom:0;overflow:hidden}
+</style>
+<style>
+#screen-ad-tests #ctSearch,#screen-ad-tests #ctAll,#screen-ad-tests #adCustomTestsList{display:none}
+.mode-btn{padding:8px;border-radius:12px;background:#f1f5f9;font-size:12px;font-weight:800;color:#475569}
+.mode-btn.on{background:#4338ca;color:#fff}
+#kundli{position:fixed;inset:0;z-index:79;overflow:auto;background:#f8fafc}
+</style>
+<style>
+#screen-ad-ads .st-sticky>:first-child{display:none}
+.ad-sw{width:42px;height:24px;flex-shrink:0;border-radius:99px;background:#cbd5e1;position:relative}
+.ad-sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.ad-sw[aria-checked="true"]{background:#10b981}
+.ad-sw[aria-checked="true"]::after{left:21px}
+</style>
+<style>
+.w-11{width:44px}.h-11{height:44px}.h-32{height:128px}.max-w-md{max-width:28rem}.font-normal{font-weight:400}.text-amber-700{color:#b45309}
+#adPicker img{width:44px;height:44px;object-fit:cover}
 </style>
 </head>
 <body>
@@ -448,10 +469,10 @@
           </form>
           <p id="pfInfo" class="hidden whitespace-pre-line text-[11px] leading-relaxed p-2.5 rounded-xl bg-indigo-50 text-indigo-900"></p>
           <div><p class="px-1 mb-1 text-[10px] font-extrabold text-slate-400">मेरा खाता</p><div class="grid grid-cols-2 gap-1.5"><button type="button" id="pfEdit" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.500-7 8-7s8 2.500 8 7"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">प्रोफ़ाइल बदलें</span></button><button type="button" id="pfHistory" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">मेरे रिज़ल्ट</span></button><button type="button" id="pfCerts" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.500 14l-1.500 8 5-3 5 3-1.500-8"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">सर्टिफिकेट</span></button><button type="button" id="pfCoins" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 8h6M9 11h6M9 8c5 0 5 6 0 6l4 4"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">QCoins खाता</span></button></div></div>
-          <div><p class="px-1 mb-1 text-[10px] font-extrabold text-slate-400">सहायता व सेटिंग</p><div class="grid grid-cols-2 gap-1.5"><button type="button" id="pfDoubt" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H9l-5 4z"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">डाउट पूछें</span></button><button type="button" id="pfSound" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800"><span id="pfSoundLabel">आवाज़: चालू</span></span></button><button type="button" id="pfHelp" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .9-1 1.700M12 17h.01"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">मदद</span></button></div></div>
+          <div><p class="px-1 mb-1 text-[10px] font-extrabold text-slate-400">सहायता व सेटिंग</p><div class="grid grid-cols-2 gap-1.5"><button type="button" id="pfDoubt" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H9l-5 4z"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">डाउट पूछें</span></button><button type="button" id="pfSound" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800"><span id="pfSoundLabel">आवाज़: चालू</span></span></button><button type="button" id="pfDpPriv" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left text-[11px] font-bold"></button><button type="button" id="pfHelp" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .9-1 1.700M12 17h.01"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">मदद</span></button></div></div>
           <div><p class="px-1 mb-1 text-[10px] font-extrabold text-slate-400">ऐप</p><div class="grid grid-cols-2 gap-1.5"><button type="button" id="pfShare" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 10.500l6.800-4M8.600 13.500l6.800 4"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">ऐप शेयर करें</span></button><button type="button" id="installAppBtn" class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 text-left active:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></span><span class="flex-1 text-[11px] font-bold leading-tight text-slate-800">ऐप इंस्टॉल करें</span></button></div></div>
-          <button type="button" data-lang class="w-full py-2 rounded-xl border border-indigo-200 text-indigo-800 font-extrabold text-xs">🌐 भाषा: English</button>
-<button id="profLogoutBtn" type="button" class="w-full py-2 rounded-xl border border-rose-200 text-rose-700 font-extrabold text-xs">लॉगआउट</button>
+          <div class="grid grid-cols-2 gap-1.5"><button type="button" data-lang class="w-full py-2 rounded-xl border border-indigo-200 text-indigo-800 font-extrabold text-xs">🌐 भाषा: English</button>
+<button id="profLogoutBtn" type="button" class="w-full py-2 rounded-xl border border-rose-200 text-rose-700 font-extrabold text-xs">लॉगआउट</button></div>
         </div>
       </div>
     </div>
@@ -529,7 +550,7 @@
         </div>
         
 <form id="studentLoginForm" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-<h3 id="stTitle" class="text-base font-extrabold text-slate-900">छात्र लॉगिन</h3>
+<h3 id="stTitle" class="text-base font-extrabold text-slate-900">लॉगिन</h3>
 <div id="stSignupFields" class="hidden space-y-3"><input id="stLoginName" type="text" placeholder="पूरा नाम"  class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"></div>
 <input id="stLoginEmail" type="email" placeholder="ईमेल" required autocomplete="email" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
 <input id="stLoginPass" type="password" placeholder="पासवर्ड (कम से कम 6 अक्षर)" required minlength="6" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
@@ -551,7 +572,7 @@
           <p id="adLoginErr" class="hidden text-xs font-semibold text-rose-600"></p>
           <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm">एडमिन डैशबोर्ड खोलें →</button>
           <button type="button" id="adForgot" class="w-full text-xs text-slate-500">पासवर्ड भूल गए?</button>
-<button type="button" id="adminBackBtn" class="w-full py-2 text-xs font-bold text-slate-500">← छात्र लॉगिन पर लौटें</button>
+<button type="button" id="adminBackBtn" class="w-full py-2 text-xs font-bold text-slate-500">← लॉगिन पर लौटें</button>
         </form>
         <button type="button" data-install style="display:block;width:calc(100% - 26px);max-width:284px;margin:8px auto 0;padding-top:7px;padding-bottom:7px" class="rounded-xl bg-emerald-600 text-white text-xs font-extrabold">📲 ऐप इंस्टॉल करें</button>
       </section>
@@ -929,7 +950,12 @@
         </div>
         </div>
         <div id="chDoubtsBox" class="space-y-2.5">
-          <div id="adDoubtsList" class="rounded-2xl bg-white border border-slate-200 shadow-sm divide-y divide-slate-100 overflow-hidden"></div>
+          <form id="adMsgForm" class="rounded-2xl bg-white border border-slate-200 p-3 space-y-2 mb-2">
+<p class="text-xs font-extrabold text-slate-900">✉️ नया मैसेज भेजें</p>
+<select id="adMsgTo" required aria-label="छात्र चुनें" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"></select>
+<div class="flex gap-1.5"><input id="adMsgText" required aria-label="मैसेज" placeholder="मैसेज लिखें..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" /><button type="submit" class="px-4 rounded-xl bg-indigo-700 text-white text-xs font-bold">भेजें</button></div>
+</form>
+<div id="adDoubtsList" class="rounded-2xl bg-white border border-slate-200 shadow-sm divide-y divide-slate-100 overflow-hidden"></div>
         </div>
         <div id="chSetBox" class="hidden">
           <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
@@ -992,27 +1018,13 @@
       <section id="screen-ad-tests" class="screen">
         <input id="ctSearch" type="search" placeholder="🔍 टेस्ट खोजें..." class="w-full px-3 rounded-xl bg-white border border-slate-200 text-sm">
 <div id="ctAll" class="space-y-1.5"></div>
-<form id="testGlobalSettingsForm" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
-          <h3 class="text-sm font-extrabold text-slate-900">⚙️ ग्लोबल परीक्षा नियम</h3>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">समय प्रति प्रश्न (सेकंड)</label>
-              <input id="tsSecPerQ" type="number" min="5" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">नेगेटिव मार्क</label>
-              <input id="tsNegVal" type="number" step="0.05" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
-            </div>
-          </div>
-          <label class="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
-            <span>नेगेटिव मार्किंग चालू करें</span>
-            <input id="tsNegEnabled" type="checkbox" class="w-4 h-4 accent-rose-600" />
-          </label>
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white font-extrabold text-xs">सेव करें</button>
-        </form>
 
-        <form id="createCustomTestForm" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
-          <h3 class="text-sm font-extrabold text-slate-900">➕ नया टेस्ट / लाइव टेस्ट बनाएँ</h3>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-3">
+<h3 class="text-sm font-extrabold text-slate-900">➕ नया टेस्ट बनाएँ</h3>
+<div class="grid grid-cols-2 gap-1.5"><button type="button" data-mode="man" class="mode-btn on">✍️ खुद बनाएँ</button><button type="button" data-mode="ai" class="mode-btn">🤖 AI से बनाएँ</button></div>
+<div id="modeMan"><form id="createCustomTestForm" class="space-y-2">
+          
           <input id="ctTitle" type="text" required placeholder="टेस्ट का नाम" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
           <select id="ctLevel" aria-label="लेवल" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"><option value="0">सभी लेवल</option><option value="1">लेवल 1</option><option value="2">लेवल 2</option><option value="3">लेवल 3</option><option value="4">लेवल 4</option><option value="5">लेवल 5</option><option value="6">लेवल 6</option><option value="7">लेवल 7</option><option value="8">लेवल 8</option><option value="9">लेवल 9</option><option value="10">लेवल 10</option></select>
           <div class="grid grid-cols-2 gap-2">
@@ -1034,12 +1046,41 @@
 <label class="min-w-0">शुरू (वैकल्पिक)<input id="ctStart" type="datetime-local" class="w-full min-w-0 px-2 rounded-xl bg-slate-50 border border-slate-200"></label>
 <label class="min-w-0">बंद (वैकल्पिक)<input id="ctEnd" type="datetime-local" class="w-full min-w-0 px-2 rounded-xl bg-slate-50 border border-slate-200"></label></div>
 <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">टेस्ट बनाएँ</button>
-        </form>
+        </form></div>
+<div id="modeAi" class="hidden space-y-2">
+<input id="aiTopic" placeholder="विषय / टॉपिक (जैसे: भारत का संविधान)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+<div class="grid grid-cols-2 gap-2"><input id="aiCount" type="number" min="1" max="50" value="10" aria-label="प्रश्न संख्या" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" /><select id="aiHard" aria-label="कठिनाई" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"><option>आसान</option><option selected>मध्यम</option><option>कठिन</option></select>
+<select id="aiLang" aria-label="भाषा" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"><option>हिन्दी</option><option>English</option></select><input id="aiMin" type="number" min="1" max="180" value="10" aria-label="मिनट" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" /></div>
+<details class="text-xs"><summary class="cursor-pointer font-bold text-slate-600">🔑 AI सेटिंग (Gemini API key)</summary><div class="space-y-2 pt-2"><input id="aiKey" type="password" autocomplete="off" placeholder="Gemini API key" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" /><input id="aiModel" value="gemini-3.8-flash" aria-label="मॉडल" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" /><p class="text-[10px] text-slate-500">Key सिर्फ़ इसी डिवाइस में सेव होती है। Google AI Studio से मिलती है।</p></div></details>
+<button type="button" id="aiGo" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">🤖 प्रश्न तैयार करें</button>
+<div id="aiOut" class="space-y-1.5"></div>
+<div id="aiSaveRow" class="hidden grid grid-cols-2 gap-2"><button type="button" data-ai="Draft" class="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">💾 सेव करें</button><button type="button" data-ai="Live" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">🔴 लाइव करें</button></div>
+</div>
+<details class="border-t border-slate-100 pt-2"><summary class="cursor-pointer text-xs font-extrabold text-slate-700">⚙️ ग्लोबल परीक्षा नियम</summary><form id="testGlobalSettingsForm" class="space-y-2 pt-2">
+          <h3 class="text-sm font-extrabold text-slate-900">⚙️ ग्लोबल परीक्षा नियम</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">समय प्रति प्रश्न (सेकंड)</label>
+              <input id="tsSecPerQ" type="number" min="5" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">नेगेटिव मार्क</label>
+              <input id="tsNegVal" type="number" step="0.05" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
+            </div>
+          </div>
+          <label class="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+            <span>नेगेटिव मार्किंग चालू करें</span>
+            <input id="tsNegEnabled" type="checkbox" class="w-4 h-4 accent-rose-600" />
+          </label>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white font-extrabold text-xs">सेव करें</button>
+        </form></details>
+</div>
         <div id="adCustomTestsList" class="space-y-2"></div>
       </section>
 
       <!-- ADMIN ADS -->
       <section id="screen-ad-ads" class="screen">
+<div id="adPanel" class="space-y-3">
         <div class="st-sticky space-y-2">
           <div class="rounded-2xl p-3.5 bg-gradient-to-br from-slate-900 to-indigo-800 text-white flex items-center justify-between gap-2">
           <div><p class="text-[10px] font-bold text-indigo-200">LIVE BROADCAST CONTROL</p><h2 class="text-sm font-extrabold">ऐड पॉप-अप मैनेजर</h2></div>
@@ -1050,8 +1091,9 @@
           <button type="button" id="adTabReport" class="py-2.5 rounded-lg text-xs font-extrabold text-slate-600">👁️ व्यू रिपोर्ट</button>
         </div>
         </div>
-        <div id="adPicker" class="flex flex-wrap gap-1.5"></div>
-<form id="adConfigForm" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+        <div id="adPicker" class="space-y-2"></div>
+<form id="adConfigForm" class="hidden bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+<button type="button" id="adBack" class="text-xs font-extrabold text-indigo-700">← ऐड सूची</button>
           <div class="flex justify-between items-center"><h3 class="text-sm font-extrabold text-slate-900">✏️ ऐड कंटेंट व सेटिंग्स</h3><span id="adLiveBadge" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full"></span></div>
           <label class="block min-w-0 text-[11px] font-bold text-slate-700">शीर्षक (Title)<input id="adTitleInput" type="text" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs mt-1" /></label>
           <label class="block text-[11px] font-bold text-slate-700">टेक्स्ट / संदेश<textarea id="adTextInput" rows="3" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs mt-1"></textarea></label>
@@ -1073,17 +1115,21 @@
           <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2"><p class="text-xs font-extrabold text-slate-900">🪙 कॉइन नियम</p>
             <div class="grid grid-cols-2 gap-2"><label class="block text-[11px] font-bold text-slate-700">Skip पर कटें<input id="adSkipCost" type="number" min="0" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs mt-1" /></label><label class="block text-[11px] font-bold text-slate-700">बंद करें पर कटें<input id="adCloseCost" type="number" min="0" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs mt-1" /></label></div>
             <label class="flex items-center gap-2 text-[11px] font-bold text-slate-800"><input id="adHideAfter" type="checkbox" class="w-4 h-4 accent-indigo-600" />Skip/बंद करने के बाद यह ऐड फिर न दिखे</label>
+<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-amber-50 border border-amber-200">
+<label class="flex items-center gap-2 text-[11px] font-bold text-slate-800"><input id="adReward" type="checkbox" class="w-4 h-4 accent-indigo-600" />🎁 पूरा देखने पर QCoins दें</label>
+<input id="adRewardCoins" type="number" min="0" value="10" aria-label="इनाम के कॉइन" class="px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs" style="width:72px" />
+</div>
           </div>
-          <div class="grid grid-cols-2 gap-2"><button type="submit" id="adSaveBtn" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-indigo-700 text-white">सेव व लाइव करें</button><button type="button" id="previewAdBtn" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-emerald-600 text-white">प्रीव्यू देखें ▶</button></div>
+          <div class="grid grid-cols-2 gap-2"><button type="button" id="previewAdBtn" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-emerald-600 text-white">प्रीव्यू देखें ▶</button><button type="submit" id="adSaveBtn" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-indigo-700 text-white">सेव व लाइव करें</button></div>
           <button type="button" id="adResetSeen" class="py-2.5 px-3 rounded-xl text-xs font-extrabold w-full bg-amber-50 border border-amber-200 text-amber-900">🔄 सभी छात्रों को दोबारा दिखाएँ</button>
         </form>
-        <div id="adReportCard" class="hidden bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
-          <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-extrabold text-slate-900">👁️ व्यू रिपोर्ट</h3><div class="flex gap-1.5"><button type="button" id="adCsvBtn" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-indigo-50 border border-indigo-200 text-indigo-800">⬇ CSV</button><button type="button" id="adReportClear" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-rose-50 border border-rose-200 text-rose-700">🗑️ साफ़ करें</button></div></div>
-          <div id="adRepList" class="space-y-1.5"></div>
-<div id="adStats" class="grid grid-cols-5 gap-1 text-center"></div>
-          <div id="adReportList" class="space-y-1.5"></div>
-        </div>
-      </section>
+        <div id="adReportCard" class="hidden space-y-2">
+<div class="flex gap-2"><select id="adRepList" aria-label="ऐड चुनें" class="flex-1 min-w-0 px-3 rounded-xl bg-white border border-slate-200 text-xs font-extrabold"></select><button type="button" id="adCsvBtn" aria-label="CSV डाउनलोड" class="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200">⬇️</button><button type="button" id="adReportClear" aria-label="रिपोर्ट साफ़ करें" class="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200">🗑️</button></div>
+<div id="adStats" class="grid grid-cols-5 gap-1 text-center rounded-2xl bg-white border border-slate-200 py-2"></div>
+<div id="adReportList" class="space-y-2"></div>
+</div>
+      </div>
+</section>
 
       <!-- ADMIN SETTINGS -->
       <section id="screen-ad-settings" class="screen">
@@ -1152,6 +1198,7 @@
       const certLogo = new Image();
       certLogo.src = document.querySelector('link[rel="icon"]').href;
       const STORE_KEY = 'qbank_live_v1';
+let usedBefore = false; try { usedBefore = !!localStorage.getItem('qbank_has_account'); } catch (e) {}
       const LETTERS = ['A', 'B', 'C', 'D'];
 
       const BASE_SUBJECTS = [
@@ -1994,7 +2041,13 @@ setDashTab('list');
         const img = new Image(); img.src = st.dp; img.alt = ''; img.className = 'w-full h-full object-cover';
         box.replaceChildren(img);
       }
-      document.getElementById('dpInput').addEventListener('change', e => {
+      function paintDpPriv() { document.getElementById('pfDpPriv').textContent = currentStudent().dpPrivate ? '🔒 फ़ोटो: प्राइवेट' : '🌐 फ़ोटो: पब्लिक'; }
+new MutationObserver(() => { if (document.getElementById('profileModal').classList.contains('open')) paintDpPriv(); }).observe(document.getElementById('profileModal'), { attributes: true, attributeFilter: ['class'] });
+document.getElementById('pfDpPriv').addEventListener('click', () => {
+const st = currentStudent(); st.dpPrivate = !st.dpPrivate; saveState(); paintDpPriv();
+toast(st.dpPrivate ? 'रैंक में आपकी फ़ोटो अब छिपी रहेगी' : 'रैंक में आपकी फ़ोटो अब सबको दिखेगी', 'ok');
+});
+document.getElementById('dpInput').addEventListener('change', e => {
         const file = e.target.files[0]; e.target.value = '';
         if (!file) return;
         const reader = new FileReader(), img = new Image();
@@ -2044,28 +2097,51 @@ const roll = String(currentStudent().roll);
 const n = id => (state.adViews || []).filter(v => v.adId === id && String(v.roll) === roll).length;
 return adList().map(a => a.id).filter(id => { curAdId = id; const c = adCfg(); return adIsLive(c) && !adDismissed(c) && ok(c, roll); }).sort((a, b) => n(a) - n(b))[0];
 }
+let adEditing = false, repSel = 'all';
 function renderAdPicker() {
-const cur = adCfg().id;
-$id('adPicker').innerHTML = adList().map((a, i) => `<button type="button" data-ad="${esc(a.id)}" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold ${a.id === cur ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-slate-700 border-slate-200'}">${esc(a.title || 'ऐड ' + (i + 1))} • 👁 ${(state.adViews || []).filter(v => v.adId === a.id).length}</button>`).join('')
-+ '<button type="button" data-new class="px-2.5 py-1.5 rounded-lg border border-dashed border-indigo-400 text-[11px] font-bold text-indigo-700">+ नया ऐड</button><button type="button" data-del class="px-2.5 py-1.5 text-[11px] font-bold text-rose-700">यह ऐड हटाएँ</button>';
+const keep = curAdId;
+$id('adPicker').innerHTML = adList().map((a, i) => {
+curAdId = a.id; const c = adCfg(), n = (state.adViews || []).filter(v => v.adId === c.id).length;
+const status = !c.enabled ? '⚪ बंद' : !c.title ? '🟡 शीर्षक बाकी' : adIsLive(c) ? '🟢 लाइव' : '🟠 समय से बाहर';
+const img = c.gallery === 'video' || c.videoUrl ? '' : c.photo || c.mediaUrl;
+return `<div data-ed="${esc(a.id)}" role="button" tabindex="0" class="cursor-pointer flex items-center gap-2 p-2 rounded-2xl bg-white border border-slate-200 shadow-sm">
+${img ? `<img src="${esc(img)}" alt="" class="w-11 h-11 shrink-0 rounded-xl object-cover" />` : `<span class="w-11 h-11 shrink-0 rounded-xl bg-indigo-50 flex items-center justify-center text-lg">${c.gallery === 'video' || c.videoUrl ? '🎬' : '📢'}</span>`}
+<div class="min-w-0 flex-1"><p class="text-xs font-extrabold text-slate-900 truncate">${esc(c.title || `ऐड ${i + 1}`)}</p><p class="text-[11px] text-slate-500 truncate">${status} • 👁 ${n}</p></div>
+<button type="button" data-rm="${esc(a.id)}" aria-label="हटाएँ" class="w-9 h-9 shrink-0 rounded-xl bg-slate-100">🗑️</button>
+<button type="button" data-tg="${esc(a.id)}" role="switch" aria-checked="${!!c.enabled}" aria-label="चालू या बंद" class="ad-sw"></button>
+</div>`;
+}).join('') + '<button type="button" data-new class="w-full py-3 rounded-2xl bg-indigo-700 text-white text-xs font-extrabold">+ नया ऐड</button>';
+curAdId = keep;
+}
+function openAdEditor(open) {
+adEditing = open;
+if (!open && adNew) { adNew = null; curAdId = adList()[0].id; fillAdForm(); }
+setAdTab('set');
+document.getElementById('appMain').scrollTop = 0;
 }
 document.getElementById('adPicker').addEventListener('click', e => {
-const b = e.target.closest('button');
+const b = e.target.closest('button, [data-ed]');
 if (!b) return;
-if (b.dataset.ad) { curAdId = b.dataset.ad; fillAdForm(); }
+const { ed, rm, tg } = b.dataset;
+if (ed) { curAdId = ed; fillAdForm(); openAdEditor(true); }
+else if (tg) { curAdId = tg; const c = adCfg(); putAd({ ...c, enabled: !c.enabled }); saveState(); fillAdForm(); }
 else if ('new' in b.dataset) {
 if (adList().length >= 5) return toast('अधिकतम 5 ऐड', 'warn');
-putAd({ id: `ad_${Date.now()}` }); saveState(); fillAdForm(); setAdTab('set');
+adNew = { id: `ad_${Date.now()}`, enabled: false, skip: false, hideAfter: false }; curAdId = adNew.id; fillAdForm(); openAdEditor(true);
 } else askConfirm('ऐड हटाएँ?', 'यह ऐड और इसकी रिपोर्ट हट जाएगी।', () => {
-const id = adCfg().id, list = adList().filter(a => a.id !== id);
-state.ads = list.length ? list : [{ id: `ad_${Date.now()}`, enabled: false }];
+const list = adList().filter(a => a.id !== rm);
+state.ads = list.length ? list : [{ id: `ad_${Date.now()}`, enabled: false, skip: false, hideAfter: false }];
 state.liveAd = state.ads[0]; curAdId = state.ads[0].id;
-state.adViews = (state.adViews || []).filter(v => v.adId !== id);
+state.adViews = (state.adViews || []).filter(v => v.adId !== rm);
 saveState(); fillAdForm();
 });
 });
+document.addEventListener('click', e => {
+if (e.target.closest('[data-go="screen-ad-ads"],[data-drawer-go="screen-ad-ads"]')) openAdEditor(false);
+}, true);
+var adNew = null; // नया ऐड सेव होने तक सिर्फ़ यहाँ रहता है, सूची में नहीं
 function adCfg() {
-        return { id: 'ad1', enabled: true, start: '', end: '', freq: 'always', duration: 15, unit: 1, skip: true, skipAfter: 5, skipCost: 20, closeCost: 100, hideAfter: true, triggers: ['login'], videoUrl: '', gallery: '', photo: '', ctaText: '', ctaLink: '', ...(adList().find(a => a.id === curAdId) || adList()[0]), start: '', end: '', freq: 'always' };
+        return { id: 'ad1', enabled: true, start: '', end: '', freq: 'always', duration: 15, unit: 1, skip: true, skipAfter: 5, skipCost: 20, closeCost: 100, hideAfter: true, triggers: ['login'], videoUrl: '', gallery: '', photo: '', ctaText: '', ctaLink: '', ...((adNew && adNew.id === curAdId) ? adNew : adList().find(a => a.id === curAdId) || adList()[0]), start: '', end: '', freq: 'always' };
       }
       function adIsLive(cfg) {
         const now = Date.now();
@@ -2108,7 +2184,16 @@ function adCfg() {
         const modal = document.getElementById('liveAdModal');
         if (!modal.classList.contains('open')) return;
         // क्लिक के बाद बंद करने पर भी रिपोर्ट में क्लिक ही रहे
-        if (adView?.result === 'लिंक क्लिक') result = null;
+        if (result === 'पूरा देखा' && adView?.reward && !adPreviewing) {
+const st = currentStudent();
+if (!(st.adRewarded || []).includes(adView.adId)) {
+st.adRewarded = [...(st.adRewarded || []), adView.adId];
+st.coins = (st.coins || 0) + adView.reward;
+(st.ledger = st.ledger || []).unshift({ label: 'ऐड पूरा देखने का इनाम', amount: adView.reward, date: new Date().toLocaleDateString('hi-IN') });
+updateHeader(); toast(`🎁 ${adView.reward} QCoins मिले!`, 'ok');
+}
+}
+if (adView?.result === 'लिंक क्लिक') result = null;
         clearInterval(adTimer);
         if (adView) {
           adView.secs = Math.round((Date.now() - adView.ts) / 1000);
@@ -2142,9 +2227,11 @@ function adCfg() {
         updateHeader();
         if (document.getElementById('screen-st-home').classList.contains('active')) renderStHome();
       }
-      function openLiveAdModal(preview) {
+      const duration_ok = cfg => Number(cfg.duration) > 0 || !!(cfg.skipCost || cfg.closeCost);
+let adDraftCfg = null; // सेव से पहले प्रीव्यू के लिए फ़ॉर्म का मसौदा
+function openLiveAdModal(preview) {
         closeAd(null);
-        const cfg = adCfg();
+const cfg = (preview === true && adDraftCfg) || adCfg();
         adPreviewing = preview === true;
         document.getElementById('adPreviewTag').classList.toggle('hidden', !adPreviewing);
         document.getElementById('adModalTitle').textContent = cfg.title || 'लाइव घोषणा';
@@ -2155,7 +2242,8 @@ function adCfg() {
         cta.classList.toggle('hidden', !safeLink(cfg.ctaLink));
         if (preview !== true) {
           const st = currentStudent();
-          adView = { trigger: typeof preview === 'string' ? preview : 'manual', adId: cfg.id, title: cfg.title, roll: st.roll, name: st.name, ts: Date.now(), secs: 0, result: 'अधूरा' };
+          adView = { trigger: typeof preview === 'string' ? preview : 'manual', adId: cfg.id, title: cfg.title, roll: st.roll, name: st.name, ts: Date.now(), secs: 0, result: 'अधूरा', reward: cfg.reward && duration_ok(cfg) ? Math.max(0, Number(cfg.rewardCoins) || 0) : 0 };
+if (adView.reward && !(st.adRewarded || []).includes(cfg.id)) document.getElementById('adModalText').textContent += `\n🎁 पूरा देखें और ${adView.reward} QCoins पाएँ`;
           state.adViews = [adView, ...(state.adViews || [])].slice(0, 300);
           saveState();
         }
@@ -2168,8 +2256,8 @@ function adCfg() {
           const passed = Math.floor((Date.now() - started) / 1000);
           adClosable = passed >= lock;
           closeBtn.disabled = okBtn.disabled = !adClosable;
-          if (!cfg.skip) { adClosable = false; closeBtn.disabled = okBtn.disabled = true; }
-          closeBtn.textContent = !cfg.skip ? 'Skip Off' : !adClosable ? `Skip ${lock - passed}s` : cfg.skipCost ? `Skip (${cfg.skipCost} 🪙)` : 'Skip';
+          if (!cfg.skip && duration) { adClosable = false; closeBtn.disabled = okBtn.disabled = true; }
+          closeBtn.textContent = !cfg.skip && duration ? 'Skip Off' : !adClosable ? `Skip ${lock - passed}s` : cfg.skipCost ? `Skip (${cfg.skipCost} 🪙)` : 'Skip';
           okBtn.textContent = cfg.closeCost ? `बंद करें (${cfg.closeCost} 🪙)` : 'बंद करें';
           const left = Math.max(0, duration - passed);
           document.getElementById('adCountdown').textContent = duration ? `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}` : '';
@@ -2187,23 +2275,32 @@ curAdId = id;
 openLiveAdModal(trigger);
 }
 const adWhen = ts => new Date(ts).toLocaleString('hi-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
-      const currentViews = () => (state.adViews || []).filter(v => v.adId === adCfg().id);
+      const currentViews = () => (state.adViews || []).filter(v => repSel === 'all' || v.adId === repSel);
       function renderAdReport() {
 renderAdPicker();
-const cur = adCfg().id;
-document.getElementById('adRepList').innerHTML = adList().map((a, i) => `<button type="button" data-rep="${esc(a.id)}" class="w-full flex justify-between gap-2 px-3 py-2 rounded-xl border text-left text-xs font-extrabold ${a.id === cur ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-slate-800 border-slate-200'}"><span class="truncate">${esc(a.title || 'ऐड ' + (i + 1))}</span><span class="shrink-0">👁 ${(state.adViews || []).filter(v => v.adId === a.id).length} ›</span></button>`).join('');
-        const views = currentViews(), byRoll = new Map();
-        views.forEach(v => { const g = byRoll.get(String(v.roll)) || { ...v, n: 0 }; g.n++; byRoll.set(String(v.roll), g); });
-        const count = r => views.filter(v => v.result === r).length;
-        document.getElementById('adStats').innerHTML = [['कुल', views.length, 'slate'], ['यूनीक', byRoll.size, 'indigo'], ['पूरा', count('पूरा देखा'), 'emerald'], ['Skip', count('स्किप किया'), 'amber'], ['क्लिक', count('लिंक क्लिक'), 'fuchsia']]
-          .map(([t, n, c]) => `<div class="py-2 rounded-xl bg-${c}-50 border border-${c}-200 text-${c}-800"><p class="text-[10px] font-bold">${t}</p><p class="text-base font-extrabold">${n}</p></div>`).join('');
-        document.getElementById('adReportList').innerHTML = [...byRoll.values()].map(v => `
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-2">
-            <div class="min-w-0"><p class="text-xs font-extrabold text-slate-900 truncate">${esc(v.name)}</p><p class="text-[10px] text-slate-500">${esc(adWhen(v.ts))} • <strong>${v.n} बार</strong></p></div>
-            <span class="text-[10px] font-extrabold px-2 py-1 rounded-full bg-indigo-100 text-indigo-800 shrink-0">${esc(v.result)}</span>
-          </div>`).join('') || '<p class="text-xs text-slate-500 text-center py-2">अभी किसी ने नहीं देखा।</p>';
-      }
-      const AD_TRIGGERS = { adTrLogin: 'login', adTrStart: 'testStart', adTrMid: 'testMid', adTrEnd: 'testEnd' };
+const ads = adList(), all = state.adViews || [];
+if (repSel !== 'all' && !ads.some(a => a.id === repSel)) repSel = 'all';
+const of = id => all.filter(v => v.adId === id);
+const keep = curAdId;
+const names = ads.map((a, i) => { curAdId = a.id; return [a.id, adCfg().title || `ऐड ${i + 1}`]; });
+curAdId = keep;
+const unique = l => new Set(l.map(v => String(v.roll))).size, count = (l, r) => l.filter(v => v.result === r).length;
+document.getElementById('adRepList').innerHTML = `<option value="all">📊 सभी ऐड (👁 ${names.reduce((t, [id]) => t + of(id).length, 0)})</option>` + names.map(([id, n]) => `<option value="${esc(id)}">${esc(n)} (👁 ${of(id).length})</option>`).join('');
+document.getElementById('adRepList').value = repSel;
+const views = currentViews();
+document.getElementById('adStats').innerHTML = [['कुल', views.length, 'slate'], ['यूनीक', unique(views), 'indigo'], ['पूरा', count(views, 'पूरा देखा'), 'emerald'], ['Skip', count(views, 'स्किप किया'), 'amber'], ['क्लिक', count(views, 'लिंक क्लिक'), 'fuchsia']]
+.map(([t, n, c]) => `<div class="text-${c}-800"><p class="text-base font-extrabold">${n}</p><p class="text-[10px] font-bold">${t}</p></div>`).join('');
+document.getElementById('adReportList').innerHTML = names.filter(([id]) => repSel === 'all' || repSel === id).map(([id, name]) => {
+const l = of(id), by = new Map();
+l.forEach(v => { const g = by.get(String(v.roll)) || { ...v, n: 0 }; g.n++; by.set(String(v.roll), g); });
+return `<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden">
+<div class="px-3 py-2 bg-indigo-50"><div class="flex justify-between gap-2 text-xs font-extrabold text-indigo-900"><span class="truncate">📢 ${esc(name)}</span><span class="shrink-0">👁 ${l.length}</span></div>
+<p class="text-[10px] font-bold text-slate-500">यूनीक ${by.size} • पूरा ${count(l, 'पूरा देखा')} • Skip ${count(l, 'स्किप किया')} • क्लिक ${count(l, 'लिंक क्लिक')}</p></div>
+${[...by.values()].map(v => `<div class="px-3 py-2 border-t border-slate-100 flex justify-between items-center gap-2"><div class="min-w-0"><p class="text-xs font-extrabold text-slate-900 truncate">${esc(v.name)}</p><p class="text-[10px] text-slate-500">${esc(adWhen(v.ts))} • ${v.n} बार</p></div><span class="text-[10px] font-extrabold px-2 py-1 rounded-full bg-indigo-100 text-indigo-800 shrink-0">${esc(v.result)}</span></div>`).join('') || '<p class="text-xs text-slate-500 text-center py-4">अभी किसी ने नहीं देखा।</p>'}
+</div>`;
+}).join('');
+}
+const AD_TRIGGERS = { adTrLogin: 'login', adTrStart: 'testStart', adTrMid: 'testMid', adTrEnd: 'testEnd' };
       let adDraft = { gallery: '', photo: '' };
       const adEl = id => document.getElementById(id);
       function paintAdGallery() {
@@ -2220,15 +2317,12 @@ document.getElementById('adRepList').innerHTML = adList().map((a, i) => `<button
           adEl(btnId).className = key === tab ? 'py-2.5 rounded-lg text-xs font-extrabold bg-white text-indigo-800 shadow-sm' : 'py-2.5 rounded-lg text-xs font-extrabold text-slate-600';
           adEl(boxId).classList.toggle('hidden', key !== tab);
 });
-adEl('adPicker').classList.toggle('hidden', tab === 'report');
+adEl('adPicker').classList.toggle('hidden', tab === 'report' || adEditing);
+adEl('adConfigForm').classList.toggle('hidden', tab === 'report' || !adEditing);
         if (tab === 'report') renderAdReport();
       }
-      adEl('adRepList').addEventListener('click', e => {
-const b = e.target.closest('[data-rep]');
-if (!b) return;
-curAdId = b.dataset.rep; fillAdForm();
-adEl('adStats').scrollIntoView({ block: 'nearest' });
-});
+      adEl('adRepList').addEventListener('change', e => { repSel = e.target.value; renderAdReport(); });
+adEl('adBack').addEventListener('click', () => openAdEditor(false));
 adEl('adTabSet').addEventListener('click', () => setAdTab('set'));
       adEl('adTabReport').addEventListener('click', () => setAdTab('report'));
       function fillAdForm() {
@@ -2239,6 +2333,8 @@ adEl('adTabSet').addEventListener('click', () => setAdTab('set'));
         adEl('adEnabledLabel').textContent = cfg.enabled ? 'चालू' : 'बंद';
         adEl('adSkip').checked = cfg.skip;
         adEl('adHideAfter').checked = cfg.hideAfter;
+adEl('adReward').checked = !!cfg.reward;
+adEl('adRewardCoins').value = cfg.rewardCoins ?? 10;
         Object.entries(AD_TRIGGERS).forEach(([id, t]) => { adEl(id).checked = cfg.triggers.includes(t); });
         adDraft = { gallery: cfg.gallery, photo: cfg.photo };
         paintAdGallery();
@@ -2285,13 +2381,15 @@ adEl('adTabSet').addEventListener('click', () => setAdTab('set'));
         a.download = 'ad_report.csv'; a.click();
       });
       document.getElementById('adReportClear').addEventListener('click', () => {
-        askConfirm('रिपोर्ट साफ़ करें?', 'सभी व्यू रिकॉर्ड हट जाएँगे और ऐड छात्रों को फिर दिख सकता है।', () => { state.adViews = (state.adViews || []).filter(v => v.adId !== adCfg().id); saveState(); renderAdReport(); });
+        askConfirm('रिपोर्ट साफ़ करें?', 'सभी व्यू रिकॉर्ड हट जाएँगे और ऐड छात्रों को फिर दिख सकता है।', () => { state.adViews = (state.adViews || []).filter(v => repSel !== 'all' && v.adId !== repSel); saveState(); renderAdReport(); });
       });
       document.getElementById('stViewLiveAdBtn').addEventListener('click', () => {
         const id = pickAd(() => true);
 if (id) { curAdId = id; openLiveAdModal('manual'); } else toast('अभी कोई ऐड नहीं है', 'info');
       });
-      document.getElementById('previewAdBtn').addEventListener('click', () => openLiveAdModal(true));
+      document.getElementById('previewAdBtn').addEventListener('click', () => {
+adDraftCfg = { ...adCfg(), ...readAdForm() }; openLiveAdModal(true); adDraftCfg = null;
+});
       document.getElementById('closeAdModalBtn').addEventListener('click', () => leaveAd('skip'));
       document.getElementById('adModalOkBtn').addEventListener('click', () => leaveAd('close'));
 
@@ -2377,7 +2475,7 @@ paintPractice();
         const avg = st.attemptsCount > 0 ? Math.round((st.totalPct || 0) / st.attemptsCount) : 0;
         document.getElementById('stKpiTests').textContent = String(st.attemptsCount || 0);
         document.getElementById('stKpiAvg').textContent = `${avg}%`;
-        document.getElementById('stKpiEnroll').textContent = String(rankStudents().findIndex(x => String(x.roll) === String(st.roll)) + 1);
+        document.getElementById('stKpiEnroll').textContent = st.attemptsCount > 0 ? String(rankStudents().findIndex(x => String(x.roll) === String(st.roll)) + 1) : '0';
         const notice = state.notices[0];
         document.getElementById('stLatestNotice').textContent = notice?.text || '';
         document.getElementById('stNoticeWrap').classList.toggle('hidden', !notice || st.dismissedNotice === (notice.id || notice.text));
@@ -2588,7 +2686,7 @@ function startExam(subject, customTest, daily, agreed) {
         const level = st.activeLevel || 1;
         const setup = customTest || state.testConfig?.[subject || 'ALL'];
         const mix = list => setup?.shuffle === false ? list.slice() : shuffle(list);
-        pool = setup?.ids ? mix(mistakeQuestions(st)) : mix(pool.filter(q => Number(q.level) === level)).concat(mix(pool.filter(q => !q.level)));
+        pool = setup?.qids ? mix(state.questions.filter(q => setup.qids.includes(String(q.id)))) : setup?.ids ? mix(mistakeQuestions(st)) : mix(pool.filter(q => Number(q.level) === level)).concat(mix(pool.filter(q => !q.level)));
         if (!pool.length) { toast(`लेवल ${level} के लिए इस विषय में प्रश्न नहीं हैं`, 'err'); return; }
         if (!customTest && !agreed && st.clearedLevels?.includes(level)) {
           askConfirm(`लेवल ${level} पहले से क्लियर है`, `यह टेस्ट दोबारा देने पर आपका लेवल वापस ${level} पर आ जाएगा। लेवल ${level} से आगे का क्लियर हट जाएगा और आगे के लेवल फिर से अनलॉक करने होंगे। क्या टेस्ट देना है?`, () => {
@@ -2768,7 +2866,7 @@ const selected = mix(picked).map(q => {
         st.coinToday = (st.coinToday || 0) + earnedCoins;
         if (capped) setTimeout(() => toast(`आज की कॉइन सीमा (${limit}) पूरी हो गई। अभ्यास जारी रखें!`, 'info'), 900);
         st.attemptsCount = (st.attemptsCount || 0) + 1;
-const missed = new Set(st.mistakes || []);
+const missed = new Set(activeExam.practice ? st.mistakes || [] : []);
 details.forEach(d => d.ok ? missed.delete(String(d.q.id)) : missed.add(String(d.q.id)));
 st.mistakes = [...missed].slice(-100);
 const answered = details.filter(d => d.picked !== undefined).length;
@@ -2864,7 +2962,9 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
       document.getElementById('resBackTestsBtn').addEventListener('click', () => showScreen('screen-st-exam'));
 
       // Growth (SVG Line Chart + Subject Bars + Attempts)
-      function renderStGrowth() {
+      let growthBars = false;
+document.getElementById('growthSvgBox').addEventListener('click', () => { growthBars = !growthBars; renderStGrowth(); });
+function renderStGrowth() {
         const st = currentStudent();
         const my = state.attempts.filter(a => String(a.roll) === String(st.roll));
         const svgBox = document.getElementById('growthSvgBox');
@@ -2878,7 +2978,9 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
         } else {
           svgBox.innerHTML = '<p class="text-xs text-slate-400 font-semibold">चार्ट देखने के लिए पहला टेस्ट दें।</p>';
         }
-        // सबसे पुराने टेस्ट के औसत की तुलना सबसे नए टेस्ट के औसत से (my में नया सबसे पहले है)
+        if (my.length && growthBars) svgBox.innerHTML = `<svg viewBox="0 0 300 120" class="w-full h-full">${my.slice(0, 10).reverse().map((a, i) => `<rect x="${8 + i * 29}" y="${105 - a.pct * 0.85}" width="20" height="${Math.max(2, a.pct * 0.85)}" rx="3" fill="#4f46e5" /><text x="${18 + i * 29}" y="${100 - a.pct * 0.85}" text-anchor="middle" font-size="9" fill="#334155">${a.pct}%</text>`).join('')}</svg>`;
+svgBox.style.cursor = 'pointer'; svgBox.title = 'टैप करके चार्ट बदलें';
+// सबसे पुराने टेस्ट के औसत की तुलना सबसे नए टेस्ट के औसत से (my में नया सबसे पहले है)
         const summary = document.getElementById('growthSummary');
         const n = Math.min(5, Math.floor(my.length / 2));
         const mean = list => Math.round(list.reduce((t, a) => t + a.pct, 0) / list.length);
@@ -2959,7 +3061,7 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
           <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 ${String(s.roll) === String(state.session.roll) ? 'bg-indigo-50 border-indigo-300' : 'bg-slate-50 border-slate-200'}">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-6 text-center text-xs font-extrabold text-slate-500">#${i + 1}</span>
-                ${String(s.roll) === String(state.session.roll) && s.dp ? `<span class="w-8 h-8 shrink-0">${dpImg(s)}</span>` : ''}
+                <span class="w-8 h-8 shrink-0 rounded-full overflow-hidden bg-indigo-100 text-indigo-800 text-xs font-extrabold flex items-center justify-center">${s.dp ? dpImg(s) : esc(String(s.name || '?').charAt(0))}</span>
               <div class="min-w-0"><p class="text-xs font-bold text-slate-900 truncate">${esc(s.name)} ${s.pro ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">PRO</span>' : ''}</p><p class="text-[10px] text-slate-500">टेस्ट: ${s.attemptsCount || 0} • औसत ${avgOf(s)}%</p></div>
             </div>
             <span class="text-xs font-extrabold text-emerald-700">${lv(s)} लेवल क्लियर</span>
@@ -3016,20 +3118,21 @@ document.querySelectorAll('[data-ask]').forEach(btn => btn.addEventListener('cli
         const list = state.doubts.filter(d => activeChatTab === 'personal' ? (d.visibility === 'personal' && String(d.roll) === me) : (d.visibility !== 'personal' && (d.approved !== false || String(d.roll) === me)));
         list.sort((x, y) => doubtTime(x) - doubtTime(y));
         const colors = ['bg-indigo-600', 'bg-emerald-600', 'bg-rose-600', 'bg-amber-600', 'bg-sky-600', 'bg-fuchsia-600'];
-        document.getElementById('stDoubtList').innerHTML = list.map(d => {
-          const name = String(d.student || '?');
+        const chatBox = document.getElementById('stDoubtList'), nearEnd = chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 60;
+document.getElementById('stDoubtList').innerHTML = list.map(d => {
+          const name = d.fromAdmin ? 'QBank टीम' : String(d.student || '?');
           return `
           <div class="flex gap-2.5 p-3">
-            <span class="w-8 h-8 shrink-0 rounded-full ${colors[name.charCodeAt(0) % colors.length]} text-white text-xs font-extrabold flex items-center justify-center">${String(d.roll) === me && currentStudent().dp ? dpImg(currentStudent()) : esc(Array.from(name)[0].toUpperCase())}</span>
+            <span class="w-8 h-8 shrink-0 rounded-full ${colors[name.charCodeAt(0) % colors.length]} text-white text-xs font-extrabold flex items-center justify-center">${!d.fromAdmin && String(d.roll) === me && currentStudent().dp ? dpImg(currentStudent()) : esc(Array.from(name)[0].toUpperCase())}</span>
             <div class="flex-1 min-w-0 space-y-1.5">
               <div class="flex items-center gap-1.5"><span class="text-xs font-extrabold text-slate-900 truncate">${esc(name)}</span><span class="text-[10px] text-slate-400 whitespace-nowrap">${esc(d.time)}</span>
-                <span class="ml-auto text-[10px] font-extrabold whitespace-nowrap ${d.reply ? 'text-emerald-600' : 'text-amber-600'}">${d.reply ? '✓ जवाब मिल गया' : '⏳ जवाब बाकी'}</span></div>
-              <p class="w-fit max-w-full whitespace-pre-line break-words text-xs text-slate-800 px-2.5 py-1.5 rounded-xl rounded-tl-sm bg-slate-100">${esc(d.text)}</p>
+                <span class="ml-auto text-[10px] font-extrabold whitespace-nowrap ${d.reply ? 'text-emerald-600' : 'text-amber-600'}">${d.fromAdmin ? '' : d.reply ? '✓ जवाब मिल गया' : '⏳ जवाब बाकी'}</span></div>
+              ${d.text ? `<p class="w-fit max-w-full whitespace-pre-line break-words text-xs text-slate-800 px-2.5 py-1.5 rounded-xl rounded-tl-sm bg-slate-100">${esc(d.text)}</p>` : ''}
               ${d.reply ? `<p class="ml-auto w-fit max-w-[90%] whitespace-pre-line break-words text-xs text-white px-2.5 py-1.5 rounded-xl rounded-tr-sm bg-indigo-700"><span class="block text-[9.5px] font-extrabold text-indigo-200">Admin</span>${esc(d.reply)}</p>` : ''}
             </div>
           </div>`;
         }).join('') || '<p class="text-xs text-slate-500 text-center py-6">अभी कोई मैसेज नहीं है।</p>';
-        const msgBox = document.getElementById('stDoubtList'); msgBox.scrollTop = msgBox.scrollHeight;
+        const msgBox = document.getElementById('stDoubtList'); if (nearEnd) msgBox.scrollTop = msgBox.scrollHeight;
         // दिख रहे जवाब पढ़े हुए माने जाएँ
         if (document.getElementById('screen-st-chat').classList.contains('active')) {
           list.filter(d => String(d.roll) === me && d.reply).forEach(d => { d.seenReply = d.reply; });
@@ -3076,7 +3179,7 @@ const c = ads[dashAdAt], yt = String(c.videoUrl || '').match(/(?:youtu\.be\/|v=|
 const img = c.gallery === 'video' ? '' : yt ? `https://img.youtube.com/vi/${yt[1]}/hqdefault.jpg` : c.videoUrl ? '' : (c.photo || c.mediaUrl || '');
 const video = c.gallery === 'video' || c.videoUrl;
 box.innerHTML = `<button type="button" id="dashAdCard" class="w-full text-left rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm">
-${img ? `<img src="${esc(img)}" alt="" class="w-full h-32 object-contain bg-slate-900" />` : video ? '<span class="flex h-32 items-center justify-center bg-slate-900 text-3xl">🎬</span>' : ''}
+${img ? `<img src="${esc(img)}" alt="" class="w-full h-32 object-contain bg-slate-900" />` : `<span class="flex h-32 items-center justify-center bg-slate-900 text-3xl">${video ? '🎬' : '📢'}</span>`}
 <span class="block px-3 py-2"><span class="block text-xs font-extrabold text-slate-900 truncate">📢 ${esc(c.title || 'लाइव घोषणा')}</span><span class="block text-[11px] text-slate-500 truncate">${esc(c.text || '')}</span></span></button>`
 + (ads.length > 1 ? `<div class="flex justify-center gap-1.5 mt-1.5">${ads.map((a, i) => `<button type="button" data-slide="${i}" aria-label="ऐड ${i + 1}" class="h-2 rounded-full ${i === dashAdAt ? 'w-5 bg-indigo-700' : 'w-2 bg-slate-300'}"></button>`).join('')}</div>` : '');
 document.getElementById('dashAdCard').onclick = () => { curAdId = c.id; openLiveAdModal(true); };
@@ -3330,9 +3433,9 @@ paintDashAds();
             <span class="text-[10.5px] font-bold text-slate-600 shrink-0">लेवल ${s.unlockedLevel || 1} • 🪙 ${s.coins || 0} ›</span>
           </button>
         `).join('') || '<p class="text-xs text-slate-500 text-center py-3">कोई छात्र नहीं मिला।</p>';
-        document.querySelectorAll('[data-edit-st]').forEach(b => b.addEventListener('click', () => {
-          const st = state.students.find(x => String(x.roll) === b.dataset.editSt);
-          if (!st) return;
+        document.querySelectorAll('[data-edit-st]').forEach(b => b.addEventListener('click', () => showKundli(b.dataset.editSt)));
+}
+function openStEdit(st) {
           document.getElementById('editStOrigName').value = st.roll;
           document.getElementById('editStName').value = st.name;
           document.getElementById('editStRoll').value = st.roll || '';
@@ -3353,9 +3456,39 @@ paintDashAds();
           form.parentElement.style.maxHeight = '90vh';
           form.parentElement.style.overflowY = 'auto';
           form.parentElement.scrollTop = 0;
-        }));
-      }
-      function paintBlockBtn(st) {
+        }
+function showKundli(roll) {
+const st = state.students.find(x => String(x.roll) === roll);
+if (!st) return;
+document.getElementById('kundli')?.remove();
+const my = l => (l || []).filter(x => String(x.roll) === roll);
+const at = my(state.attempts), msgs = my(state.doubts), ads = my(state.adViews), led = st.ledger || [];
+const avg = st.attemptsCount ? Math.round((st.totalPct || 0) / st.attemptsCount) : 0;
+const when = t => t ? adWhen(t) : 'अभी तक नहीं';
+const row = (k, v) => `<div class="flex justify-between gap-3 py-1 border-b border-slate-100"><span class="text-slate-500">${k}</span><span class="font-bold text-right break-all">${esc(v)}</span></div>`;
+const sec = (title, html, open) => `<details class="rounded-2xl bg-white border border-slate-200 p-3" ${open ? 'open' : ''}><summary class="font-extrabold text-indigo-900 cursor-pointer">${title}</summary><div class="pt-2 space-y-1.5">${html || '<p class="text-slate-400">कोई जानकारी नहीं।</p>'}</div></details>`;
+const box = document.createElement('div'); box.id = 'kundli';
+box.innerHTML = `<div class="max-w-md mx-auto p-3 space-y-2 text-xs">
+<div class="rounded-2xl bg-indigo-900 text-white p-3 flex items-center gap-3"><span class="w-12 h-12 shrink-0 rounded-full overflow-hidden bg-white text-indigo-900 font-extrabold flex items-center justify-center">${st.dp ? dpImg(st) : esc(String(st.name || '?').charAt(0))}</span>
+<div class="min-w-0 flex-1"><p class="text-base font-extrabold truncate">${esc(st.name)}${st.pro ? ' ⭐' : ''}${st.blocked ? ' 🚫' : ''}</p><p class="truncate">${esc(st.email || '')}</p></div>
+<button type="button" data-k="close" aria-label="बंद करें" class="w-8 h-8 rounded-full bg-white/20 font-bold">✕</button></div>
+<div class="grid grid-cols-4 gap-1.5 text-center">${[['टेस्ट', st.attemptsCount || 0], ['औसत', avg + '%'], ['लेवल', st.unlockedLevel || 1], ['🪙', st.coins || 0]].map(([k, v]) => `<div class="rounded-xl bg-white border border-slate-200 py-2"><p class="text-slate-500">${k}</p><p class="text-base font-extrabold">${v}</p></div>`).join('')}</div>
+<button type="button" data-k="edit" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white font-extrabold">✏️ अकाउंट एडिट / ब्लॉक करें</button>
+${sec('👤 प्रोफ़ाइल व गतिविधि', row('यूज़र ID', st.uid || st.roll) + row('लास्ट लॉगिन', when(st.lastLogin)) + row('पिछला लॉगिन', when(st.prevLogin)) + row('आख़िरी बार सक्रिय', when(st.lastActive)) + row('लगातार दिन (स्ट्रीक)', st.streak || 0) + row('क्लियर लेवल', (st.clearedLevels || []).join(', ') || 'कोई नहीं') + row('बाकी गलतियाँ', (st.mistakes || []).length) + row('Verified', st.emailVerified ? 'हाँ' : 'नहीं'), true)}
+${sec(`📝 टेस्ट हिस्ट्री (${at.length})`, at.map(a => `<details class="rounded-xl bg-slate-50 border border-slate-200 p-2"><summary class="cursor-pointer font-bold">${esc(a.subject)} • ${a.pct}% <span class="font-normal text-slate-500">${esc([a.date, a.time].filter(Boolean).join(' '))}</span></summary>${(a.review || []).map((r, n) => `<p class="mt-1.5 ${r.ok ? 'text-emerald-700' : 'text-rose-700'}">${n + 1}. ${esc(r.q)}<br>${r.ok ? '✓' : '✗'} ${r.mine === null ? 'उत्तर नहीं दिया' : esc(r.mine)}${r.ok ? '' : ' • सही: ' + esc(r.right)}</p>`).join('')}</details>`).join(''), true)}
+${sec(`🪙 QCoins खाता (${led.length})`, led.map(l => row(esc(`${l.label} (${l.date || ''})`), l.amount)).join(''))}
+${sec(`💬 मैसेज व डाउट (${msgs.length})`, msgs.map(d => `<div class="rounded-xl bg-slate-50 p-2 whitespace-pre-line">${d.text ? '🧑 ' + esc(d.text) + '\n' : ''}${d.reply ? '🛡️ ' + esc(d.reply) : '⏳ जवाब बाकी'}</div>`).join(''))}
+${sec(`📢 देखे गए ऐड (${ads.length})`, ads.map(v => row(esc(v.title || 'ऐड'), `${v.result || ''} • ${when(v.ts)}`)).join(''))}
+</div>`;
+box.addEventListener('click', e => {
+const k = e.target.closest('[data-k]')?.dataset.k;
+if (!k) return;
+box.remove();
+if (k === 'edit') openStEdit(st);
+});
+document.body.appendChild(box);
+}
+function paintBlockBtn(st) {
         const btn = document.getElementById('editStBlockBtn');
         btn.textContent = st.blocked ? '✓ अनब्लॉक करें' : '🚫 ब्लॉक करें';
         btn.className = 'w-full py-2.5 rounded-xl border font-extrabold text-xs ' + (st.blocked ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-rose-50 text-rose-700 border-rose-300');
@@ -3371,9 +3504,11 @@ paintDashAds();
       document.getElementById('adStMore').addEventListener('click', () => { adStLimit += 20; renderAdStudents(); });
 
       function chatCfg() {
-        return { enabled: true, public: true, personal: true, approve: false, ...state.chatSettings };
+        const c = { enabled: true, personal: true, approve: false, ...state.chatSettings };
+c.public = !!c.publicOn;
+return c;
       }
-      const CHAT_TOGGLES = { chatOn: 'enabled', chatPublic: 'public', chatPersonal: 'personal', chatApprove: 'approve' };
+      const CHAT_TOGGLES = { chatOn: 'enabled', chatPublic: 'publicOn', chatPersonal: 'personal', chatApprove: 'approve' };
       Object.entries(CHAT_TOGGLES).forEach(([id, key]) => document.getElementById(id).addEventListener('change', e => {
         state.chatSettings = { ...chatCfg(), [key]: e.target.checked };
         saveState(); toast('चैट सेटिंग सेव हुई', 'ok');
@@ -3390,8 +3525,18 @@ paintDashAds();
       let adChatFilter = 'pending';
       const doubtTime = d => Number(String(d.id).split('_').pop()) || 0;
       const adChatEditing = new Set();
-      function renderAdChat() {
-        updateHeader();
+      document.getElementById('adMsgForm').addEventListener('submit', e => {
+e.preventDefault();
+const st = state.students.find(x => String(x.roll) === document.getElementById('adMsgTo').value), box = document.getElementById('adMsgText'), msg = box.value.trim();
+if (!st || !msg) return toast('छात्र चुनें और मैसेज लिखें', 'err');
+state.doubts.unshift({ id: `d_${Date.now()}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply: msg, time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
+box.value = ''; adChatFilter = 'all'; saveState(); renderAdChat(); toast('मैसेज भेज दिया', 'ok');
+});
+function renderAdChat() {
+const to = document.getElementById('adMsgTo'), picked = to.value;
+to.innerHTML = '<option value="">छात्र चुनें</option>' + state.students.map(x => `<option value="${esc(x.roll)}">${esc(x.name)}${x.email ? ' • ' + esc(x.email) : ''}</option>`).join('');
+to.value = picked;
+updateHeader();
         const filters = { all: ['सभी', () => true], pending: ['बाकी', d => !d.reply], personal: ['पर्सनल', d => d.visibility === 'personal'], public: ['पब्लिक', d => d.visibility !== 'personal'] };
         document.getElementById('adChatSummary').textContent = `${state.doubts.filter(d => !d.reply).length} बाकी • ${state.doubts.length} कुल`;
         const bar = document.getElementById('adChatFilters');
@@ -3414,7 +3559,7 @@ paintDashAds();
                   <button type="button" data-del-doubt="${esc(d.id)}" aria-label="हटाएँ" class="w-7 h-7 rounded-lg text-xs">🗑️</button>
                 </span>
               </div>
-              <p class="w-fit max-w-full whitespace-pre-line break-words text-xs text-slate-800 px-2.5 py-1.5 rounded-xl rounded-tl-sm bg-slate-100">${esc(d.text)}</p>
+              ${d.text ? `<p class="w-fit max-w-full whitespace-pre-line break-words text-xs text-slate-800 px-2.5 py-1.5 rounded-xl rounded-tl-sm bg-slate-100">${esc(d.text)}</p>` : ''}
               ${d.reply ? `<p class="ml-auto w-fit max-w-[90%] whitespace-pre-line break-words text-xs text-white px-2.5 py-1.5 rounded-xl rounded-tr-sm bg-indigo-700">${esc(d.reply)}</p>` : ''}
               ${d.approved === false ? `<button type="button" data-approve="${esc(d.id)}" class="px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold">✓ मंज़ूर करें</button>` : ''}
               ${editing ? `<form data-reply-form="${esc(d.id)}" class="flex gap-1.5">
@@ -3540,7 +3685,51 @@ dtSelected = all[Number(b.dataset.all)]; showScreen('screen-ad-dash'); setDashTa
           state.customTests = state.customTests.filter(x => x.id !== b.dataset.delCt); saveState(); renderAdTests(); toast('टेस्ट हटाया गया', 'info');
         }));
       }
-      document.getElementById('ctSubject').addEventListener('change', (e) => document.getElementById('ctNewSubjectWrap').classList.toggle('hidden', e.target.value !== '__NEW__'));
+      const aiEl = id => document.getElementById(id);
+let aiList = [];
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b));
+aiEl('modeMan').classList.toggle('hidden', b.dataset.mode !== 'man');
+aiEl('modeAi').classList.toggle('hidden', b.dataset.mode !== 'ai');
+}));
+try { aiEl('aiKey').value = localStorage.getItem('qbank_ai_key') || ''; } catch (e) {}
+aiEl('aiGo').addEventListener('click', async () => {
+const topic = aiEl('aiTopic').value.trim(), key = aiEl('aiKey').value.trim(), btn = aiEl('aiGo');
+const count = Math.min(50, Math.max(1, Number(aiEl('aiCount').value) || 10));
+if (!topic) return toast('टॉपिक लिखें', 'warn');
+if (!key) return toast('पहले AI सेटिंग में Gemini API key डालें', 'warn');
+try { localStorage.setItem('qbank_ai_key', key); } catch (e) {}
+btn.disabled = true; btn.textContent = '⏳ प्रश्न बन रहे हैं...';
+try {
+const prompt = `Write ${count} multiple choice exam questions on "${topic}". Difficulty: ${aiEl('aiHard').value}. Language: ${aiEl('aiLang').value}. Return only a JSON array of {"question":string,"options":[4 strings],"answer":0-3}. Each must have exactly one correct option.`;
+const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiEl('aiModel').value.trim())}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }) });
+const data = await res.json();
+if (!res.ok) throw new Error(data.error?.message || res.status);
+const text = data.candidates[0].content.parts.map(p => p.text || '').join('');
+aiList = JSON.parse(text.replace(/```json|```/g, '')).filter(x => x?.question && x.options?.length === 4 && [0, 1, 2, 3].includes(x.answer));
+if (!aiList.length) throw new Error('कोई सही प्रश्न नहीं मिला');
+aiEl('aiOut').innerHTML = '<p class="text-[11px] font-bold text-amber-700">⚠️ सेव करने से पहले उत्तर जाँचें, गलत प्रश्न का टिक हटाएँ।</p>' + aiList.map((x, i) => `<label class="flex gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px]"><input type="checkbox" data-q="${i}" checked class="shrink-0" /><span><b>${i + 1}. ${esc(x.question)}</b><br>${x.options.map((o, n) => `${n === x.answer ? '✅' : '▫️'} ${esc(o)}`).join('<br>')}</span></label>`).join('');
+aiEl('aiSaveRow').classList.remove('hidden');
+} catch (e) { toast('AI से प्रश्न नहीं बने: ' + e.message, 'err'); }
+btn.disabled = false; btn.textContent = '🤖 प्रश्न तैयार करें';
+});
+document.querySelectorAll('[data-ai]').forEach(b => b.addEventListener('click', () => {
+const topic = aiEl('aiTopic').value.trim() || 'AI टेस्ट', picked = [...document.querySelectorAll('[data-q]:checked')].map(c => aiList[c.dataset.q]);
+if (!picked.length) return toast('कम से कम 1 प्रश्न चुनें', 'warn');
+const fresh = [], qids = picked.map((x, i) => {
+const q = { id: `qb_${Date.now()}_${i}`, level: 0, subject: topic, question: String(x.question), options: x.options.map(String), answer: x.answer };
+const old = state.questions.find(y => qKey(y) === qKey(q));
+if (!old) fresh.push(q);
+return String((old || q).id);
+});
+state.questions = fresh.concat(state.questions);
+if (!Array.isArray(state.customSubjects)) state.customSubjects = [];
+if (!state.customSubjects.includes(topic)) state.customSubjects.push(topic);
+state.customTests.unshift({ id: `ct_${Date.now()}`, start: '', end: '', level: 0, title: topic, subject: topic, status: b.dataset.ai, qCount: qids.length, durationMin: Number(aiEl('aiMin').value) || 10, qids });
+saveState(); aiList = []; aiEl('aiOut').innerHTML = ''; aiEl('aiSaveRow').classList.add('hidden'); renderAdTests();
+toast(b.dataset.ai === 'Live' ? 'टेस्ट लाइव हो गया' : 'टेस्ट सेव हो गया', 'ok');
+}));
+document.getElementById('ctSubject').addEventListener('change', (e) => document.getElementById('ctNewSubjectWrap').classList.toggle('hidden', e.target.value !== '__NEW__'));
       document.getElementById('ctAddSubjectBtn').addEventListener('click', () => {
         const val = document.getElementById('ctNewSubjectInput').value.trim();
         if (!val) return;
@@ -3568,21 +3757,26 @@ state.customTests.unshift({ id: `ct_${Date.now()}`, start, end, level: Number(do
         saveState(); e.target.reset(); renderAdTests(); toast('नया टेस्ट बन गया!', 'ok');
       });
 
-      document.getElementById('adConfigForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const old = adCfg(), val = id => adEl(id).value.trim();
-        const next = {
+      function readAdForm() {
+const val = id => adEl(id).value.trim();
+return {
           title: val('adTitleInput'), text: val('adTextInput'), mediaUrl: val('adMediaUrl'), videoUrl: val('adVideoUrl'),
           gallery: adDraft.gallery, photo: adDraft.photo, ctaText: val('adCtaText'), ctaLink: safeLink(val('adCtaLink')),
-          enabled: adEl('adEnabled').checked, skip: adEl('adSkip').checked, unit: Number(val('adUnit')),
+          enabled: true, skip: adEl('adSkip').checked, unit: Number(val('adUnit')),
           duration: Math.max(0, Number(val('adDuration')) || 0), skipAfter: Math.max(0, Number(val('adSkipAfter')) || 0),
           skipCost: Math.max(0, Math.floor(Number(val('adSkipCost')) || 0)), closeCost: Math.max(0, Math.floor(Number(val('adCloseCost')) || 0)), hideAfter: adEl('adHideAfter').checked,
-          triggers: Object.entries(AD_TRIGGERS).filter(([id]) => adEl(id).checked).map(([, t]) => t)
-        };
-        const changed = ['title', 'text', 'mediaUrl', 'videoUrl', 'photo'].some(k => next[k] !== (old[k] || ''));
+          triggers: Object.entries(AD_TRIGGERS).filter(([id]) => adEl(id).checked).map(([, t]) => t),
+reward: adEl('adReward').checked, rewardCoins: Math.max(0, Math.floor(Number(val('adRewardCoins')) || 0))
+};
+}
+document.getElementById('adConfigForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const old = adCfg(), val = id => adEl(id).value.trim();
+        const next = readAdForm();
+const changed = ['title', 'text', 'mediaUrl', 'videoUrl', 'photo'].some(k => next[k] !== (old[k] || ''));
         putAd({ ...next, id: changed ? `ad_${Date.now()}` : old.id }, old.id);
 if (changed) state.adViews = (state.adViews || []).map(v => v.adId === old.id ? { ...v, adId: curAdId } : v);
-        saveState(); fillAdForm(); toast('ऐड सेव हो गया', 'ok');
+        adNew = null; saveState(); fillAdForm(); openAdEditor(false); toast('ऐड सेव हो गया', 'ok');
       });
       document.getElementById('adNoticeForm').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -3714,7 +3908,9 @@ if (window.firebase && !FIREBASE_CONFIG.apiKey.startsWith('PASTE')) {
 const $id = i => document.getElementById(i);
 function showErr(id, msg) { $id(id).textContent = msg; $id(id).classList.remove('hidden'); }
 function errText(e) {
-  return ({ 'auth/invalid-credential': 'ईमेल या पासवर्ड गलत है।', 'auth/email-already-in-use': 'इस ईमेल से खाता पहले से है, लॉगिन करें।',
+if (e.code === 'auth/user-not-found') return 'इस ईमेल से कोई खाता नहीं है, पहले नया खाता बनाएँ।';
+if (e.code === 'auth/wrong-password') return 'पासवर्ड गलत है।';
+return ({ 'auth/invalid-credential': 'ईमेल या पासवर्ड गलत है।', 'auth/email-already-in-use': 'इस ईमेल से खाता पहले से है, लॉगिन करें।',
     'auth/invalid-email': 'ईमेल सही नहीं है।', 'auth/too-many-requests': 'बहुत बार कोशिश हुई, थोड़ी देर बाद करें।', 'auth/weak-password': 'पासवर्ड कम से कम 6 अक्षर का रखें।', 'auth/network-request-failed': 'इंटरनेट कनेक्शन जाँचें।' })[e.code] || e.message;
 }
 const mine = (list, roll) => list.filter(x => String(x.roll) === String(roll));
@@ -3786,7 +3982,8 @@ function flush() {
   state.students.filter(s => s.uid && (cloud.role === 'admin' || s.uid === cloud.uid)).forEach(s => {
     writeIfChanged('students/' + s.uid, studentDoc(s));
     const p = { name: s.name, attemptsCount: s.attemptsCount || 0, totalPct: s.totalPct || 0, pro: !!s.pro, unlockedLevel: s.unlockedLevel || 1, clearedLevels: s.clearedLevels || [] };
-    writeIfChanged('public/' + s.uid, JSON.stringify(p), p);
+if (s.dp && !s.dpPrivate) p.dp = s.dp;
+writeIfChanged('public/' + s.uid, JSON.stringify(p), p);
   });
 }
 function cloudPush() { if (cloud && cloud.role) { clearTimeout(cloud.timer); cloud.timer = setTimeout(flush, 800); } }
@@ -3802,7 +3999,12 @@ state.adViews = other(state.adViews || []).concat(d.adViews || []).sort((x, y) =
 function refresh() {
   storeLocal();
   const id = document.querySelector('.screen.active')?.id;
-  if (!activeExam && id && id !== 'screen-login') showScreen(id);
+  // ऐड का फ़ॉर्म भरते समय उसे दोबारा न भरें, वरना लिखा हुआ मिट जाता है
+if (id === 'screen-ad-ads' && adEditing) return;
+if (!activeExam && id && id !== 'screen-login') {
+const m = document.getElementById('appMain'), top = m.scrollTop, y = window.scrollY;
+showScreen(id); m.scrollTop = top; window.scrollTo(0, y);
+}
 }
 function watch(ref, fn) {
   let queue = Promise.resolve();
@@ -3814,6 +4016,7 @@ function watch(ref, fn) {
 function clearPersonal() { state.students = []; state.attempts = []; state.doubts = []; state.adViews = []; state.session = { role: null, name: '', roll: '' }; }
 function stopSync() { cloud.subs.forEach(u => u()); cloud.subs = []; cloud.role = null; cloud.uid = null; cloud.sent = {}; cloud.cache = {}; }
 function kickAdmin() {
+document.getElementById('kundli')?.remove();
 stopSync(); clearPersonal(); setDashTab('list'); closeDrawer(); auth.signOut();
 state.session = { role: null, name: '', roll: '' }; saveState(); showScreen('screen-login'); hideSplash();
 miniPopup('🔒', 'एडमिन दूसरे डिवाइस पर लॉगिन हुआ है, इसलिए यहाँ से लॉगआउट कर दिया गया।', 6000);
@@ -3857,7 +4060,16 @@ catch (e) { toast('सेशन सेव नहीं हुआ: ' + (e.code ||
     st.prevLogin = st.lastLogin || 0; st.lastLogin = Date.now();
 state.session = { role: 'student', name: st.name, roll: st.roll };
 }
-  cloud.role = state.session.role; saveState();
+  cloud.role = state.session.role;
+try { localStorage.setItem('qbank_has_account', '1'); } catch (e) {}
+if (signup) $id('stToggle').click();
+// 2 स्वागत संदेश (हर खाते में एक बार)
+const me = !isAdmin && state.students.find(x => x.uid === user.uid);
+if (me && !me.welcomed) {
+me.welcomed = true;
+state.doubts.unshift({ id: `d_${Date.now()}`, roll: me.roll, student: me.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply: `प्रिय ${me.name} जी, आपका QBank प्लेटफॉर्म पर स्वागत है। टेस्ट दें, लेवल अनलॉक करें और आगे बढ़ें। ऐप से जुड़ी समस्या या सुझाव हमसे साझा करें। आपका दिन शुभ हो।`, time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
+}
+saveState();
   showScreen(isAdmin ? 'screen-ad-dash' : 'screen-st-home');
   if (!isAdmin) { maybeShowAd(); resumeScratch(); }
 }
@@ -3941,10 +4153,11 @@ $id('stToggle').addEventListener('click', () => {
   $id('stSignupFields').classList.toggle('hidden', !signup);
 $id('stTermsWrap').classList.toggle('hidden', !signup);
 $id('stTerms').required = signup;
-  $id('stTitle').textContent = signup ? 'नया खाता' : 'छात्र लॉगिन';
+  $id('stTitle').textContent = signup ? 'नया खाता' : 'लॉगिन';
   $id('stSubmit').textContent = signup ? 'खाता बनाएँ →' : 'लॉगिन करें →';
   $id('stToggle').textContent = signup ? 'पहले से खाता है? लॉगिन करें' : 'नया खाता बनाएँ';
 });
+if (!usedBefore) $id('stToggle').click(); // नए फोन पर पहले नया खाता
 $id('stForgot').addEventListener('click', async () => {
 const email = $id('stLoginEmail').value.trim(), btn = $id('stForgot');
 $id('stLoginErr').classList.add('hidden');
@@ -3979,9 +4192,8 @@ async function submitLogin(e, emailId, passId, errId) {
       const roll = 'u_' + user.uid.slice(0, 10);
       const st = { name, roll, email, uid: user.uid, attemptsCount: 0, coins: 0, totalPct: 0, pro: false, blocked: false, unlockedLevel: 1, clearedLevels: [], levelCertificates: {}, ledger: [] };
       await db.doc('students/' + user.uid).set({ json: JSON.stringify({ student: st, attempts: [], doubts: [] }) });
-if (signup) $id('stToggle').click();
-    }
-    $id(passId).value = '';
+}
+$id(passId).value = '';
     await enter(user, errId);
   } catch (x) { showErr(errId, errText(x)); }
   cloud.signing = false;
@@ -3992,7 +4204,7 @@ if (signup) $id('stToggle').click();
 $id('studentLoginForm').addEventListener('submit', e => submitLogin(e, 'stLoginEmail', 'stLoginPass', 'stLoginErr'));
 $id('adminLoginForm').addEventListener('submit', e => submitLogin(e, 'adEmail', 'adPass', 'adLoginErr'));
 // भाषा: इंटरफ़ेस के शब्द बदलते हैं; प्रश्न, सूचना और संदेश जैसे लिखे गए वैसे रहते हैं
-const EN = [["गलतियाँ देखें और सुधारें", "Review and fix your mistakes"], ["नया / लाइव टेस्ट बनाएँ", "Create new / live test"], ["अभी कोई गलती बाकी नहीं", "No mistakes left"], ["लाइव घोषणा / ऐड देखें", "See live announcement / ad"], ["ऐड कंटेंट व सेटिंग्स", "Ad content and settings"], ["ग्लोबल परीक्षा नियम", "Global exam rules"], ["परीक्षा सबमिट करें", "Submit exam"], ["नया प्रश्न जोड़ें", "Add new question"], ["ऐड पॉप-अप मैनेजर", "Ad popup manager"], ["सूचना पोस्ट करें", "Post a notice"], ["नेगेटिव मार्किंग", "Negative marking"], ["टेस्ट शुरू करें", "Start test"], ["शुरू (वैकल्पिक)", "Start (optional)"], ["पासवर्ड भूल गए?", "Forgot password?"], ["प्रोफ़ाइल बदलें", "Edit profile"], ["सहायता व सेटिंग", "Help and settings"], ["ऐप इंस्टॉल करें", "Install app"], ["लास्ट लॉगिन", "Last login"], ["लेवल प्रोग्रेशन", "Level progress"], ["एडवांस कंट्रोल", "Advanced controls"], ["विषय-वार टेस्ट", "Subject tests"], ["बंद (वैकल्पिक)", "End (optional)"], ["नया खाता बनाएँ", "Create account"], ["बैकअप और रीसेट", "Backup and reset"], ["भाषा: English", "Language: हिंदी"], ["छात्र डाउट्स", "Student doubts"], ["व्यू रिपोर्ट", "View report"], ["टेस्ट इतिहास", "Test history"], ["टेस्ट का नाम", "Test name"], ["छात्र संख्या", "Students"], ["मेरे रिज़ल्ट", "My results"], ["ऐप शेयर करें", "Share app"], ["आज का लक्ष्य", "Today’s goal"], ["प्रश्न बैंक", "Question bank"], ["यह ऐड हटाएँ", "Delete this ad"], ["टेस्ट खोजें", "Search tests"], ["टेस्ट बनाएँ", "Create test"], ["छात्र लॉगिन", "Student login"], ["QCoins खाता", "QCoins ledger"], ["ताज़ा सूचना", "Latest notice"], ["उत्तर हटाएं", "Clear answer"], ["छात्र सूची", "Student list"], ["चैट सेटिंग", "Chat settings"], ["डाउट पूछें", "Ask a doubt"], ["टेस्ट सूची", "Test list"], ["सारे टेस्ट", "All tests"], ["लाइव टेस्ट", "Live test"], ["विषय टेस्ट", "Subject tests"], ["कुल प्रश्न", "Total questions"], ["लॉगिन करें", "Log in"], ["सर्टिफिकेट", "Certificate"], ["पहला लॉगिन", "First login"], ["विषय खोजें", "Search subjects"], ["ऐड सेटिंग", "Ad settings"], ["नया टेस्ट", "New test"], ["कुल टेस्ट", "Total tests"], ["औसत स्कोर", "Average score"], ["शुरू करें", "Start"], ["रद्द करें", "Cancel"], ["साफ़ करें", "Clear"], ["मेरा खाता", "My account"], ["सही उत्तर", "Correct answer"], ["लीडरबोर्ड", "Leaderboard"], ["डैशबोर्ड", "Dashboard"], ["डाउट चैट", "Doubt chat"], ["सेटिंग्स", "Settings"], ["नेविगेशन", "Navigation"], ["बंद करें", "Close"], ["सेव करें", "Save"], ["पूरा नाम", "Full name"], ["पासवर्ड", "Password"], ["नया ऐड", "New ad"], ["सेटिंग", "Settings"], ["प्रश्न", "Questions"], ["ऑनलाइन", "Online"], ["लॉगआउट", "Logout"], ["क्लियर", "cleared"], ["परिणाम", "Result"], ["पब्लिक", "Public"], ["पर्सनल", "Personal"], ["शीर्षक", "Title"], ["छात्र", "Students"], ["टेस्ट", "Test"], ["ग्रोथ", "Growth"], ["होल्ड", "Hold"], ["हटाएँ", "Delete"], ["हटाएं", "Delete"], ["आवाज़", "Sound"], ["देखें", "View"], ["पिछला", "Previous"], ["रैंक", "Rank"], ["चालू", "On"], ["ईमेल", "Email"], ["लेवल", "Level"], ["विषय", "Subject"], ["मिनट", "min"], ["अगला", "Next"], ["चैट", "Chat"], ["होम", "Home"], ["बंद", "Off"], ["मदद", "Help"], ["दिन", "days"], ["सभी", "All"], ["ऐड", "Ad"], ["ऐप", "App"]];
+const EN = [["गलतियाँ देखें और सुधारें", "Review and fix your mistakes"], ["नया / लाइव टेस्ट बनाएँ", "Create new / live test"], ["अभी कोई गलती बाकी नहीं", "No mistakes left"], ["लाइव घोषणा / ऐड देखें", "See live announcement / ad"], ["ऐड कंटेंट व सेटिंग्स", "Ad content and settings"], ["ग्लोबल परीक्षा नियम", "Global exam rules"], ["परीक्षा सबमिट करें", "Submit exam"], ["नया प्रश्न जोड़ें", "Add new question"], ["ऐड पॉप-अप मैनेजर", "Ad popup manager"], ["सूचना पोस्ट करें", "Post a notice"], ["नेगेटिव मार्किंग", "Negative marking"], ["टेस्ट शुरू करें", "Start test"], ["शुरू (वैकल्पिक)", "Start (optional)"], ["पासवर्ड भूल गए?", "Forgot password?"], ["प्रोफ़ाइल बदलें", "Edit profile"], ["सहायता व सेटिंग", "Help and settings"], ["ऐप इंस्टॉल करें", "Install app"], ["लास्ट लॉगिन", "Last login"], ["लेवल प्रोग्रेशन", "Level progress"], ["एडवांस कंट्रोल", "Advanced controls"], ["विषय-वार टेस्ट", "Subject tests"], ["बंद (वैकल्पिक)", "End (optional)"], ["नया खाता बनाएँ", "Create account"], ["बैकअप और रीसेट", "Backup and reset"], ["भाषा: English", "Language: हिंदी"], ["छात्र डाउट्स", "Student doubts"], ["व्यू रिपोर्ट", "View report"], ["टेस्ट इतिहास", "Test history"], ["टेस्ट का नाम", "Test name"], ["छात्र संख्या", "Students"], ["मेरे रिज़ल्ट", "My results"], ["ऐप शेयर करें", "Share app"], ["आज का लक्ष्य", "Today’s goal"], ["प्रश्न बैंक", "Question bank"], ["यह ऐड हटाएँ", "Delete this ad"], ["टेस्ट खोजें", "Search tests"], ["टेस्ट बनाएँ", "Create test"], ["लॉगिन", "Student login"], ["QCoins खाता", "QCoins ledger"], ["ताज़ा सूचना", "Latest notice"], ["उत्तर हटाएं", "Clear answer"], ["छात्र सूची", "Student list"], ["चैट सेटिंग", "Chat settings"], ["डाउट पूछें", "Ask a doubt"], ["टेस्ट सूची", "Test list"], ["सारे टेस्ट", "All tests"], ["लाइव टेस्ट", "Live test"], ["विषय टेस्ट", "Subject tests"], ["कुल प्रश्न", "Total questions"], ["लॉगिन करें", "Log in"], ["सर्टिफिकेट", "Certificate"], ["पहला लॉगिन", "First login"], ["विषय खोजें", "Search subjects"], ["ऐड सेटिंग", "Ad settings"], ["नया टेस्ट", "New test"], ["कुल टेस्ट", "Total tests"], ["औसत स्कोर", "Average score"], ["शुरू करें", "Start"], ["रद्द करें", "Cancel"], ["साफ़ करें", "Clear"], ["मेरा खाता", "My account"], ["सही उत्तर", "Correct answer"], ["लीडरबोर्ड", "Leaderboard"], ["डैशबोर्ड", "Dashboard"], ["डाउट चैट", "Doubt chat"], ["सेटिंग्स", "Settings"], ["नेविगेशन", "Navigation"], ["बंद करें", "Close"], ["सेव करें", "Save"], ["पूरा नाम", "Full name"], ["पासवर्ड", "Password"], ["नया ऐड", "New ad"], ["सेटिंग", "Settings"], ["प्रश्न", "Questions"], ["ऑनलाइन", "Online"], ["लॉगआउट", "Logout"], ["क्लियर", "cleared"], ["परिणाम", "Result"], ["पब्लिक", "Public"], ["पर्सनल", "Personal"], ["शीर्षक", "Title"], ["छात्र", "Students"], ["टेस्ट", "Test"], ["ग्रोथ", "Growth"], ["होल्ड", "Hold"], ["हटाएँ", "Delete"], ["हटाएं", "Delete"], ["आवाज़", "Sound"], ["देखें", "View"], ["पिछला", "Previous"], ["रैंक", "Rank"], ["चालू", "On"], ["ईमेल", "Email"], ["लेवल", "Level"], ["विषय", "Subject"], ["मिनट", "min"], ["अगला", "Next"], ["चैट", "Chat"], ["होम", "Home"], ["बंद", "Off"], ["मदद", "Help"], ["दिन", "days"], ["सभी", "All"], ["ऐड", "Ad"], ["ऐप", "App"]];
 const NO_TR = '#examQText,#examOptionsBox,#stNoticesList,#stLatestNotice,#stDoubtList,#adDoubtsList,#adQListBox,#resAnswerKey,#adModalTitle,#adModalText,script,style,textarea';
 let lang = 'hi';
 try { lang = localStorage.getItem('qbank_lang') || 'hi'; } catch (e) {}
