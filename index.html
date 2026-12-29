@@ -2,7 +2,7 @@
 <html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>QBank - A bank of questions</title>
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="QBank" />
@@ -1766,7 +1766,7 @@ let chatKnown = null, chatWho = '';
 setInterval(() => {
 const { role, roll } = state.session;
 if (!role) { chatKnown = null; return; }
-const keys = role === 'admin' ? state.doubts.filter(d => d.text && !d.reply).map(d => d.id) : state.doubts.filter(d => String(d.roll) === String(roll) && d.reply).map(d => d.id + d.reply);
+const keys = role === 'admin' ? state.doubts.filter(d => !d.fromAdmin && (d.text || d.file) && !d.reply).map(d => d.id) : state.doubts.filter(d => String(d.roll) === String(roll) && (d.reply || d.rfile)).map(d => d.id + (d.reply || '') + (d.rfile?.at || ''));
 const who = role + roll;
 if (chatKnown && chatWho === who && keys.some(k => !chatKnown.has(k))) playChatSound();
 chatKnown = new Set(keys); chatWho = who;
@@ -4488,7 +4488,7 @@ renderAdChat = function () {
   <div id="waThread" style="max-height:50vh;overflow-y:auto;padding:8px">` + list.map(d => {
     const id = esc(d.id), lock = d.visibility === 'personal' ? '' : '🌐 ';
     const q = !d.fromAdmin && (d.text || d.file) ? `<div class="wa" data-id="${id}">${d.re ? `<span class="qt" style="display:block;border-left:3px solid #075e54;padding-left:6px;font-size:11px;color:#556">${esc(d.re)}</span>` : ''}${fileHtml(d.file)}${esc(d.text || '')}<small>${lock}${esc(d.time)}<button type="button" data-re="${id}" aria-label="जवाब दें">↩</button><button type="button" data-rm="${id}" aria-label="हटाएँ">🗑️</button>${d.approved === false ? `<button type="button" data-ok="${id}">✓ मंज़ूर</button>` : ''}</small></div>` : '';
-    const r = replyKey(d) ? `<div class="wa me" data-id="${id}">${d.re ? `<span class="qt" style="display:block;border-left:3px solid #075e54;padding-left:6px;font-size:11px;color:#556">${esc(d.re)}</span>` : ''}${fileHtml(d.rfile)}${esc(d.reply || '')}<small>${lock}${esc(d.time)}${tick(d.seenReply === replyKey(d))}${c.edit && d.reply ? `<button type="button" data-ed="${id}" aria-label="बदलें">✏️</button>` : ''}<button type="button" data-rm="${id}" data-own="1" aria-label="हटाएँ">🗑️</button></small></div>` : '';
+    const r = replyKey(d) ? `<div class="wa me" data-id="${id}">${d.re ? `<span class="qt" style="display:block;border-left:3px solid #075e54;padding-left:6px;font-size:11px;color:#556">${esc(d.re)}</span>` : ''}${fileHtml(d.rfile)}${esc(d.reply || '')}<small>${lock}${esc(String(d.time||'').split(', ').pop().replace(/(\d:\d\d):\d\d/,'$1'))}${tick(d.seenReply === replyKey(d))}${c.edit && d.reply ? `<button type="button" data-ed="${id}" aria-label="बदलें">✏️</button>` : ''}<button type="button" data-rm="${id}" data-own="1" aria-label="हटाएँ">🗑️</button></small></div>` : '';
     return q + r;
   }).join('') + `</div>${target ? `<div class="flex gap-2 px-3 py-1 bg-white text-xs"><span class="flex-1 truncate">↩ ${esc(replyQuote)}</span><button type="button" data-nore>✕</button></div>` : ''}
   <form id="waForm" class="flex gap-1.5 p-2 bg-white">${c.photo || c.pdf ? '<button type="button" data-clip class="px-1" aria-label="फोटो या फ़ाइल">📷</button>' : ''}<input id="waText" aria-label="मैसेज" placeholder="मैसेज लिखें..." class="flex-1 min-w-0 px-3 py-2 rounded-full border border-slate-200 text-xs"><button type="submit" class="w-9 h-9 rounded-full bg-indigo-700 text-white" aria-label="भेजें">➤</button></form>`;
@@ -4686,12 +4686,6 @@ renderAdChat = function () {
 };
 const stBeforeDays = renderStChat;
 renderStChat = function () { stBeforeDays(); addDays(document.getElementById('stDoubtList')); };
-document.addEventListener('focusin', e => {
-  if (!['stDoubtInput', 'waText'].includes(e.target.id)) return;
-  const card = e.target.id === 'waText' ? waList : document.getElementById('stDoubtList').parentElement;
-  setTimeout(() => card.scrollIntoView({ block: 'start' }), 350);
-});
-
 // Clean Boot
 showScreen('screen-login');
 // लॉगिन पहचानने तक स्प्लैश, ताकि लॉगिन पेज झलक कर न बदले
@@ -4779,6 +4773,62 @@ item.onclick = () => {
     catch (x) { err.textContent = 'सेव नहीं हुआ: ' + (x.code || x.message); }
   };
 };
+})();
+</script>
+<style>
+.wa img{pointer-events:auto!important;cursor:pointer}
+.app-main:has(#screen-ad-chat.active.waOpen),.app-main:has(#screen-st-chat.active){overflow:hidden;padding:6px 8px 72px}
+#screen-ad-chat.active.waOpen,#screen-st-chat.active{flex:1;min-height:0;gap:0}
+#screen-ad-chat.waOpen #chDoubtsBox:not(.hidden),#screen-ad-chat.waOpen #adDoubtsList,#screen-st-chat.active>div:last-child,#screen-st-chat #chatBody:not(.hidden){display:flex;flex-direction:column;flex:1;min-height:0;margin:0}
+#screen-ad-chat.waOpen #adDoubtsList>*,#screen-st-chat #chatBody>*{flex:none;margin-top:0;margin-bottom:0}
+#screen-ad-chat.waOpen #waThread,#screen-st-chat #stDoubtList{flex:1 1 0;min-height:0;max-height:none!important;overflow-y:auto}
+#screen-st-chat .st-sticky{display:none}
+#screen-st-chat #chatBody:not(.hidden){background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:6px;gap:6px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(() => {
+// फोटो / PDF ऐप के अंदर खोलें
+function viewer(src, pdf) {
+  const v = document.createElement('div');
+  v.style.cssText = 'position:fixed;inset:0;z-index:9500;background:#000e;overflow:auto;padding:56px 8px 16px;touch-action:pan-x pan-y pinch-zoom';
+  v.innerHTML = '<button type="button" aria-label="बंद करें" style="position:fixed;top:10px;right:12px;width:40px;height:40px;border-radius:50%;background:#fff;color:#111;font-size:20px">✕</button>';
+  v.firstChild.onclick = () => v.remove();
+  document.body.appendChild(v);
+  const fit = el => { el.style.cssText = 'display:block;width:100%;margin:0 auto 8px'; v.appendChild(el); return el; };
+  if (!pdf) { fit(new Image()).src = src; return; }
+  const fail = () => v.insertAdjacentHTML('beforeend', '<p style="color:#fff;text-align:center">PDF नहीं खुली। इंटरनेट जाँचकर दोबारा कोशिश करें।</p>');
+  if (!window.pdfjsLib) return fail();
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  (async () => {
+    const data = Uint8Array.from(atob(src.split(',')[1]), c => c.charCodeAt(0));
+    const doc = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
+    for (let n = 1; n <= doc.numPages && v.isConnected; n++) {
+      const page = await doc.getPage(n), view = page.getViewport({ scale: 2 }), c = document.createElement('canvas');
+      c.width = view.width; c.height = view.height; fit(c);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: view }).promise;
+    }
+  })().catch(fail);
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('.wa img, .wa a[href^="data:"]');
+  if (!el || el.closest('.wa.show')) return;
+  e.preventDefault(); e.stopPropagation();
+  viewer(el.src || el.getAttribute('href'), el.tagName === 'A');
+}, true);
+// कीबोर्ड आने पर हेडर अपनी जगह रहे
+const vv = window.visualViewport, shell = document.querySelector('.app-shell');
+if (!vv || !shell) return;
+function fitShell() {
+  if (!document.querySelector('#screen-st-chat.active, #screen-ad-chat.active')) { shell.style.height = ''; return; }
+  shell.style.height = vv.height + 'px';
+  shell.scrollTop = 0; window.scrollTo(0, 0);
+  const t = document.getElementById(document.querySelector('#screen-st-chat.active') ? 'stDoubtList' : 'waThread');
+  if (t && ['stDoubtInput', 'waText'].includes(document.activeElement?.id)) t.scrollTop = t.scrollHeight;
+}
+vv.addEventListener('resize', fitShell); vv.addEventListener('scroll', fitShell);
+document.addEventListener('focusin', () => setTimeout(fitShell, 300));
+document.addEventListener('click', () => setTimeout(fitShell, 50));
 })();
 </script>
 </body>
