@@ -4120,6 +4120,14 @@ writeIfChanged('public/' + s.uid, JSON.stringify(p), p);
   });
 }
 function cloudPush() { if (cloud && cloud.role) { clearTimeout(cloud.timer); cloud.timer = setTimeout(flush, 800); } }
+function dropStudent(uid) {
+  const st = state.students.find(s => s.uid === uid); if (!st) return;
+  const other = l => (l || []).filter(x => String(x.roll) !== String(st.roll));
+  state.students = state.students.filter(s => s.uid !== uid);
+  state.attempts = other(state.attempts); state.doubts = other(state.doubts); state.adViews = other(state.adViews);
+  delete cloud.sent['students/' + uid]; delete cloud.sent['public/' + uid];
+  storeLocal();
+}
 function applyStudent(uid, json) {
   cloud.sent['students/' + uid] = json;
   const d = JSON.parse(json), old = state.students.find(s => s.uid === uid), roll = (old || d.student).roll;
@@ -4178,12 +4186,12 @@ async function startSync(user) {
   const isAdmin = (await db.doc('admins/' + user.uid).get()).exists;
   await watch(db.doc('app/content'), async s => { if (s.exists) { await readContent(s.data().json); (state.questions || []).forEach(q => { if (/^mathematics$/i.test(q.subject)) q.subject = 'Maths'; }); if (cloud.role) refresh(); } });
   if (isAdmin) {
-    await watch(db.collection('students'), q => { q.docChanges().forEach(c => { if (c.type !== 'removed') applyStudent(c.doc.id, c.doc.data().json); }); if (cloud.role) refresh(); });
+    await watch(db.collection('students'), q => { q.docChanges().forEach(c => { if (c.type !== 'removed') applyStudent(c.doc.id, c.doc.data().json); else dropStudent(c.doc.id); }); if (cloud.role) refresh(); });
     state.session = { role: 'admin', name: 'Admin', roll: '' };
     try { if (!(await claimAdmin())) return kickAdmin(); }
 catch (e) { toast('सेशन सेव नहीं हुआ: ' + (e.code || e.message), 'err'); }
   } else {
-    await watch(db.doc('students/' + user.uid), s => { if (s.exists) { applyStudent(user.uid, s.data().json); if (cloud.role) refresh(); } });
+    await watch(db.doc('students/' + user.uid), s => { if (s.exists) { applyStudent(user.uid, s.data().json); if (cloud.role) refresh(); } else if (cloud.role === 'student' && !s.metadata.fromCache) { stopSync(); clearPersonal(); storeLocal(); auth.signOut(); showScreen('screen-login'); } });
     const st = state.students.find(s => s.uid === user.uid);
     if (!st) throw new Error('इस खाते की छात्र प्रोफ़ाइल नहीं मिली।');
     if (st.blocked) throw new Error('आपका अकाउंट एडमिन द्वारा ब्लॉक किया गया है।');
@@ -4832,19 +4840,55 @@ document.addEventListener('focusin', () => setTimeout(fitShell, 300));
 document.addEventListener('click', () => setTimeout(fitShell, 50));
 })();
 </script>
-<style>.app-shell.typing .bottom-nav{display:none!important}</style>
+<style>
+.app-shell.typing .bottom-nav{display:none!important}
+.app-shell.typing .app-main{padding-bottom:6px!important}
+#screen-st-chat #chatPersonalNote{display:none!important}
+#screen-st-chat #chatBody>div:has(>#chatTabPublicBtn.hidden){display:none!important}
+</style>
 <script>
-/* चैट में टाइप करते समय नीचे का मेन्यू छिपाएँ, Enter से मैसेज भेजें */
+/* कीबोर्ड खुला हो तभी नीचे का मेन्यू छिपाएँ, Enter से मैसेज भेजें */
 (() => {
-  const shell = document.querySelector('.app-shell');
-  const isChat = el => el && ['stDoubtInput', 'waText'].includes(el.id);
-  const update = () => shell.classList.toggle('typing', isChat(document.activeElement));
-  document.addEventListener('focusin', update);
+  const shell = document.querySelector('.app-shell'), vv = window.visualViewport;
+  let width = innerWidth, full = vv ? vv.height : innerHeight;
+  const update = () => {
+    const h = vv ? vv.height : innerHeight;
+    if (innerWidth !== width) { width = innerWidth; full = h; }
+    full = Math.max(full, h);
+    shell.classList.toggle('typing', ['stDoubtInput', 'waText'].includes(document.activeElement?.id) && full - h > 120);
+  };
+  (vv || window).addEventListener('resize', update);
+  document.addEventListener('focusin', () => setTimeout(update, 300));
   document.addEventListener('focusout', () => setTimeout(update, 200));
   document.addEventListener('keydown', e => {
     if (e.target.id === 'stDoubtInput' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault(); e.target.form.requestSubmit();
     }
+  });
+})();
+/* एडमिन: छात्र का अकाउंट हमेशा के लिए हटाना */
+(() => {
+  const form = document.getElementById('editStudentForm');
+  form.insertAdjacentHTML('afterend', '<button type="button" id="editStDelete" class="w-full mt-2 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">🗑️ अकाउंट हमेशा के लिए हटाएँ</button>');
+  const btn = document.getElementById('editStDelete');
+  btn.addEventListener('click', async () => {
+    const st = state.students.find(x => String(x.roll) === document.getElementById('editStOrigName').value);
+    if (!st?.uid || cloud.role !== 'admin') return toast('यह अकाउंट नहीं हटाया जा सकता', 'err');
+    if (btn.dataset.sure !== st.uid) {
+      btn.dataset.sure = st.uid; btn.textContent = `पक्का? ${st.name} का सारा डेटा मिटेगा — दोबारा दबाएँ`;
+      setTimeout(() => { delete btn.dataset.sure; btn.textContent = '🗑️ अकाउंट हमेशा के लिए हटाएँ'; }, 5000);
+      return;
+    }
+    btn.disabled = true;
+    try {
+      const out = await otpCall(auth.currentUser, 'deleteUser', st.uid);
+      if (!out.ok || !out.deleted) throw new Error(out.error || 'Apps Script अपडेट नहीं है');
+      dropStudent(st.uid);
+      document.getElementById('editStudentModal').classList.remove('open');
+      document.getElementById('kundli')?.remove();
+      refresh(); toast('अकाउंट हटा दिया गया', 'ok');
+    } catch (e) { toast('नहीं हटा: ' + e.message, 'err'); }
+    btn.disabled = false;
   });
 })();
 </script>
