@@ -778,7 +778,7 @@
         <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
           <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 mb-3">
             <button type="button" id="rankTabBoardBtn" class="py-1.5 rounded-lg text-[11px] font-bold bg-white text-indigo-800 shadow-sm">🏆 लीडरबोर्ड</button>
-            <button type="button" id="rankTabLedgerBtn" class="py-1.5 rounded-lg text-[11px] font-bold text-slate-600">🪙 QCoins खाता</button>
+            <button type="button" id="rankTabLevelBtn" class="py-1.5 rounded-lg text-[11px] font-bold text-slate-600">My Level</button>
           </div>
           <div id="ranksListBox" class="space-y-2"></div>
           <div id="coinsLedgerBox" class="hidden space-y-2.5">
@@ -1708,8 +1708,7 @@ sub.classList.toggle('hidden', role !== 'admin');
 
       document.querySelectorAll('[data-go]').forEach(btn => btn.addEventListener('click', () => showScreen(btn.dataset.go)));
       document.getElementById('headerCoinsBtn').addEventListener('click', () => {
-        showScreen('screen-st-ranks');
-        setRankTab('ledger');
+        openCoins();
       });
 
 
@@ -1947,7 +1946,7 @@ document.getElementById('dtSetBox').addEventListener('click', e => { if (e.targe
         saveState();
         document.getElementById('stNoticeWrap').classList.add('hidden');
       });
-      const openLevels = () => { showScreen('screen-st-exam'); setHubTab('levels'); };
+      const openLevels = () => { showScreen('screen-st-ranks'); setRankTab('levels'); };
       document.getElementById('stHomeLvlCard').addEventListener('click', openLevels);
       document.getElementById('stHomeLvlCard').addEventListener('keydown', e => { if (e.key === 'Enter') openLevels(); });
 
@@ -1985,9 +1984,9 @@ if (muted) icon.insertAdjacentHTML('beforeend', '<path class="mute-line" d="M3 3
         saveState(); closeProfile(); updateHeader(); renderStHome();
         toast('प्रोफ़ाइल अपडेट हुई।', 'ok');
       });
-      pf('pfCerts').addEventListener('click', () => { closeProfile(); showScreen('screen-st-exam'); setHubTab('levels'); });
+      pf('pfCerts').addEventListener('click', () => { closeProfile(); openLevels(); });
       pf('pfHistory').addEventListener('click', () => { closeProfile(); showScreen('screen-st-growth'); });
-      pf('pfCoins').addEventListener('click', () => { closeProfile(); showScreen('screen-st-ranks'); setRankTab('ledger'); });
+      pf('pfCoins').addEventListener('click', () => { closeProfile(); openCoins(); });
       pf('pfDoubt').addEventListener('click', () => { closeProfile(); showScreen('screen-st-chat'); });
       pf('pfSound').addEventListener('click', () => { const st = currentStudent(); st.muted = !st.muted; saveState(); paintSound(); });
       pf('pfShare').addEventListener('click', async () => {
@@ -3105,15 +3104,32 @@ svgBox.style.cursor = 'pointer'; svgBox.title = 'टैप करके चा�
 
       // Ranks & QCoins Ledger
       function setRankTab(tab) {
-        const isLed = tab === 'ledger';
-        document.getElementById('rankTabBoardBtn').className = !isLed ? 'py-1.5 rounded-lg text-[11px] font-bold bg-white text-indigo-800 shadow-sm' : 'py-1.5 rounded-lg text-[11px] font-bold text-slate-600';
-        document.getElementById('rankTabLedgerBtn').className = isLed ? 'py-1.5 rounded-lg text-[11px] font-bold bg-white text-indigo-800 shadow-sm' : 'py-1.5 rounded-lg text-[11px] font-bold text-slate-600';
-        document.getElementById('ranksListBox').classList.toggle('hidden', isLed);
-        document.getElementById('coinsLedgerBox').classList.toggle('hidden', !isLed);
-        document.getElementById('lbTabsBox')?.classList.toggle('hidden', isLed);
+        const lv = tab === 'levels';
+        document.getElementById('rankTabBoardBtn').className = !lv ? 'py-1.5 rounded-lg text-[11px] font-bold bg-white text-indigo-800 shadow-sm' : 'py-1.5 rounded-lg text-[11px] font-bold text-slate-600';
+        document.getElementById('rankTabLevelBtn').className = lv ? 'py-1.5 rounded-lg text-[11px] font-bold bg-white text-indigo-800 shadow-sm' : 'py-1.5 rounded-lg text-[11px] font-bold text-slate-600';
+        document.getElementById('ranksListBox').classList.toggle('hidden', lv);
+        document.getElementById('lbTabsBox')?.classList.toggle('hidden', lv);
+        document.getElementById('hubLevelsCard').classList.toggle('hidden', !lv);
+        if (lv) renderExamHub();
       }
       document.getElementById('rankTabBoardBtn').addEventListener('click', () => setRankTab('board'));
-      document.getElementById('rankTabLedgerBtn').addEventListener('click', () => setRankTab('ledger'));
+      document.getElementById('rankTabLevelBtn').addEventListener('click', () => setRankTab('levels'));
+      // My Level कार्ड रैंक स्क्रीन पर, QCoins खाता अलग कार्ड में
+      (() => {
+        const card = document.getElementById('hubLevelsCard');
+        card.className = 'hidden space-y-2';
+        document.getElementById('ranksListBox').after(card);
+        document.getElementById('hubTabLevels').classList.add('hidden');
+        document.getElementById('hubTabTests').parentElement.classList.replace('grid-cols-2', 'grid-cols-1');
+        const box = document.createElement('div');
+        box.id = 'coinsModal'; box.className = 'modal-backdrop'; box.setAttribute('role', 'dialog');
+        box.innerHTML = '<div class="w-full max-w-sm bg-white rounded-2xl p-3 shadow-2xl max-h-[80vh] overflow-y-auto"><div class="flex items-center justify-between mb-2"><h3 class="text-sm font-extrabold text-slate-900">🪙 QCoins खाता</h3><button type="button" data-close aria-label="बंद करें" class="w-8 h-8 text-lg text-slate-600">✕</button></div></div>';
+        const ledger = document.getElementById('coinsLedgerBox');
+        ledger.classList.remove('hidden'); box.firstChild.append(ledger);
+        document.querySelector('.app-shell').append(box);
+        box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-close]')) box.classList.remove('open'); });
+      })();
+      function openCoins() { renderStRanks(); document.getElementById('coinsModal').classList.add('open'); }
 
       function renderStRanks() {
 let tabs = document.getElementById('lbTabsBox');
@@ -4431,7 +4447,7 @@ renderStChat = function () {
   box.innerHTML = list.map(d => {
     const mine = !d.fromAdmin && String(d.roll) === me;
     const q = !d.stDel && (d.text || d.file) ? `<div class="wa ${mine ? 'me' : ''}" data-id="${esc(d.id)}">${mine ? '' : `<b>${esc(d.fromAdmin ? 'QBank टीम' : d.student)}</b>\n`}${d.re && !d.fromAdmin ? `<span class="qt" style="display:block;border-left:3px solid #075e54;padding-left:6px;font-size:11px;color:#556">${esc(d.re)}</span>` : ''}${fileHtml(d.file)}${esc(d.text || '')}<small>${d.edited ? 'बदला गया • ' : ''}${esc(String(d.time||'').split(', ').pop().replace(/(\d:\d\d):\d\d/,'$1'))}${mine ? tick(d.readByAdmin || replyKey(d)) : ''}${mine && c.edit && d.text ? `<button data-we="${esc(d.id)}" aria-label="बदलें">✏️</button>` : ''}${mine && c.del ? `<button data-wd="${esc(d.id)}" aria-label="हटाएँ">🗑️</button>` : ''}</small></div>` : '';
-    return q + (replyKey(d) ? `<div class="wa" data-id="${esc(d.id)}"><b style="color:#075e54">Admin</b>\n${d.re ? `<span class="qt" style="display:block;border-left:3px solid #075e54;padding-left:6px;font-size:11px;color:#556">${esc(d.re)}</span>` : ''}${fileHtml(d.rfile)}${esc(d.reply || '')}${d.fromAdmin ? `<small>${esc(String(d.time||'').split(', ').pop().replace(/(\d:\d\d):\d\d/,'$1'))}</small>` : ''}</div>` : '');
+    return q + (replyKey(d) ? `<div class="wa" data-id="${esc(d.id)}"><b style="display:flex;align-items:center;gap:5px;color:#075e54"><img src="${document.getElementById('loginLogo').src}" alt="" style="width:18px;height:18px;border-radius:50%">Q Bank</b>\n${d.re ? `<span class="qt" style="display:block;border-left:3px solid #075e54;padding-left:6px;font-size:11px;color:#556">${esc(d.re)}</span>` : ''}${fileHtml(d.rfile)}${esc(d.reply || '')}${d.fromAdmin ? `<small>${esc(String(d.time||'').split(', ').pop().replace(/(\d:\d\d):\d\d/,'$1'))}</small>` : ''}</div>` : '');
   }).join('') || '<p class="text-xs text-center py-6">अभी कोई मैसेज नहीं है।</p>';
   box.scrollTop = box.scrollHeight;
 };
@@ -4499,7 +4515,7 @@ renderAdChat = function () {
     const r = replyKey(d) ? `<div class="wa me" data-id="${id}">${d.re ? `<span class="qt" style="display:block;border-left:3px solid #075e54;padding-left:6px;font-size:11px;color:#556">${esc(d.re)}</span>` : ''}${fileHtml(d.rfile)}${esc(d.reply || '')}<small>${lock}${esc(String(d.time||'').split(', ').pop().replace(/(\d:\d\d):\d\d/,'$1'))}${tick(d.seenReply === replyKey(d))}${c.edit && d.reply ? `<button type="button" data-ed="${id}" aria-label="बदलें">✏️</button>` : ''}<button type="button" data-rm="${id}" data-own="1" aria-label="हटाएँ">🗑️</button></small></div>` : '';
     return q + r;
   }).join('') + `</div>${target ? `<div class="flex gap-2 px-3 py-1 bg-white text-xs"><span class="flex-1 truncate">↩ ${esc(replyQuote)}</span><button type="button" data-nore>✕</button></div>` : ''}
-  <form id="waForm" class="flex gap-1.5 p-2 bg-white">${c.photo || c.pdf ? '<button type="button" data-clip class="px-1" aria-label="फोटो या फ़ाइल">📷</button>' : ''}<input id="waText" aria-label="मैसेज" placeholder="मैसेज लिखें..." class="flex-1 min-w-0 px-3 py-2 rounded-full border border-slate-200 text-xs"><button type="submit" class="w-9 h-9 rounded-full bg-indigo-700 text-white" aria-label="भेजें">➤</button></form>`;
+  <form id="waForm" class="flex gap-1.5 p-2 bg-white">${c.photo || c.pdf ? '<button type="button" data-clip class="px-1" aria-label="फोटो या फ़ाइल">📷</button>' : ''}<textarea id="waText" rows="1" autocomplete="off" style="resize:none" aria-label="मैसेज" placeholder="मैसेज लिखें..." class="flex-1 min-w-0 px-3 py-2 rounded-full border border-slate-200 text-xs"></textarea><button type="submit" class="w-9 h-9 rounded-full bg-indigo-700 text-white" aria-label="भेजें">➤</button></form>`;
   const inp = document.getElementById('waText'); inp.value = draft; if (typing) inp.focus();
   const th = document.getElementById('waThread'); th.scrollTop = th.scrollHeight;
 };
@@ -4540,38 +4556,43 @@ renderExamHub = function () {
   document.getElementById('doneList').innerHTML = state.attempts.filter(a => String(a.roll) === me).map(a => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between gap-2"><div><p class="text-xs font-extrabold">${esc(a.subject)}</p><p class="text-[11px] text-slate-500">${esc(a.date)} ${esc(a.time)} • ${Number(a.correct) || 0}/${Number(a.total) || 0}</p></div><b class="text-sm ${a.pct >= 70 ? 'text-emerald-600' : 'text-amber-600'}">${Number(a.pct) || 0}%</b></div>`).join('') || '<p class="text-xs text-center text-slate-500">अभी कोई टेस्ट नहीं दिया। होम से लाइव टेस्ट दें।</p>';
 };
 // कैंडल चार्ट W / M / Y
-let range = 'D';
+let range = 'A';
 growthBars = true; // पहले कैंडल, टैप पर लाइन
     // ग्रोथ स्क्रीन दोबारा खोलने पर फिर कैंडल
-    document.addEventListener('click', e => { if (e.target.closest('[data-go="screen-st-growth"]')) { growthBars = true; range = 'D'; } }, true);
+    document.addEventListener('click', e => { if (e.target.closest('[data-go="screen-st-growth"]')) { growthBars = true; range = 'A'; } }, true);
 const growthHead = document.getElementById('growthSvgBox').parentElement.querySelector('h2');
 growthHead.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px';
-growthHead.insertAdjacentHTML('beforeend', '<span id="rangeBar" style="display:flex;gap:4px;flex-shrink:0">' + ['D','W','M','Y'].map(k => `<button type="button" data-rg="${k}" class="px-2 py-1 rounded-lg text-xs font-extrabold border">${k}</button>`).join('') + '</span>');
+growthHead.insertAdjacentHTML('beforeend', '<span id="rangeBar" style="display:flex;gap:4px;flex-shrink:0">' + ['D','W','M','A'].map(k => `<button type="button" data-rg="${k}" class="px-2 py-1 rounded-lg text-xs font-extrabold border">${k}</button>`).join('') + '</span>');
 document.getElementById('rangeBar').addEventListener('click', e => { if (e.target.dataset.rg) { range = e.target.dataset.rg; renderStGrowth(); } });
 const baseGrowth = renderStGrowth;
 renderStGrowth = function () {
   baseGrowth();
   document.querySelectorAll('[data-rg]').forEach(b => { const on = b.dataset.rg === range; b.style.background = on ? '#3730a3' : ''; b.style.color = on ? '#fff' : ''; });
   const me = String(currentStudent().roll), now = new Date();
-  const from = range === 'D' ? new Date(now.getFullYear(), now.getMonth(), now.getDate()) : range === 'W' ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6) : range === 'M' ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29) : new Date(now.getFullYear(), now.getMonth() - 11, 1);
+  const from = range === 'D' ? new Date(now.getFullYear(), now.getMonth(), now.getDate()) : range === 'W' ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6) : range === 'M' ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29) : new Date(0);
   const list = state.attempts.filter(a => String(a.roll) === me && a.ts).sort((a, b) => a.ts - b.ts).slice();
   const shown = list.filter(a => a.ts >= from.getTime()), box = document.getElementById('growthSvgBox');
   box.title = 'टैप करके लाइन / कैंडल बदलें'; box.style.cursor = 'pointer';
-  if (!shown.length) { box.innerHTML = '<p class="text-xs text-slate-500">इस अवधि में कोई टेस्ट नहीं।</p>'; return; }
-  // एक कैंडल = एक दिन (W, M) या एक महीना (Y)
-  const groups = new Map();
-  shown.forEach((a, n) => { const d = new Date(a.ts), k = range === 'D' ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}${' '.repeat(n)}` : range === 'Y' ? `${d.getMonth() + 1}/${d.getFullYear() % 100}` : `${d.getDate()}/${d.getMonth() + 1}`; (groups.get(k) || groups.set(k, []).get(k)).push(Number(a.pct) || 0); });
-  let prev = list.filter(a => a.ts < from.getTime()).pop()?.pct;
-  const step = 300 / Math.max(7, groups.size), y = v => 100 - v * 0.9;
+  box.style.justifyContent = 'center';
+      if (!shown.length) { box.innerHTML = '<p class="text-xs text-slate-500">इस अवधि में कोई टेस्ट नहीं।</p>'; return; }
+  // हर टेस्ट की अपनी कैंडल / बिंदु
+      const groups = new Map();
+      shown.forEach((a, n) => { const d = new Date(a.ts), k = range === 'D' ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : `${d.getDate()}/${d.getMonth() + 1}`; groups.set(n, [Number(a.pct) || 0, k]); });
+      let prev = list.filter(a => a.ts < from.getTime()).pop()?.pct;
+  // ज्यादा टेस्ट होने पर चार्ट को दाएँ-बाएँ खिसकाएँ
+      const W = Math.max(300, groups.size * 30), step = W / Math.max(7, groups.size), y = v => 100 - v * 0.9;
+      const svg = `<svg viewBox="0 0 ${W} 116" style="width:${W / 3}%;height:100%;flex:none" overflow="visible">`;
+      box.style.cssText += ';display:flex;justify-content:flex-start;overflow-x:auto';
+      requestAnimationFrame(() => { box.scrollLeft = box.scrollWidth; });
   if (!growthBars) {
-    const pts = [...groups].map(([k, v], i) => ({ k, v: v[v.length - 1], x: i * step + step / 2 }));
-    box.innerHTML = '<svg viewBox="0 0 300 116" overflow="visible" class="w-full h-full">' + `<polyline fill="none" stroke="#4f46e5" stroke-width="2.5" points="${pts.map(p => `${p.x},${y(p.v)}`).join(' ')}"/>` + pts.map((p, i) => `<circle cx="${p.x}" cy="${y(p.v)}" r="3" fill="#4f46e5"><title>${p.k}: ${p.v}%</title></circle>${pts.length <= 12 || i % 5 === 0 ? `<text x="${p.x}" y="113" font-size="8" text-anchor="middle">${p.k}</text>` : ''}`).join('') + '</svg>';
+    const pts = [...groups.values()].map(([v, k], i) => ({ k, v, x: i * step + step / 2 }));
+    box.innerHTML = svg + `<polyline fill="none" stroke="#4f46e5" stroke-width="2.5" points="${pts.map(p => `${p.x},${y(p.v)}`).join(' ')}"/>` + pts.map((p, i) => `<circle cx="${p.x}" cy="${y(p.v)}" r="3" fill="#4f46e5"><title>${p.k}: ${p.v}%</title></circle>${true ? `<text x="${p.x}" y="113" font-size="8" text-anchor="middle">${p.k}</text>` : ''}`).join('') + '</svg>';
     return;
   }
-  box.innerHTML = '<svg viewBox="0 0 300 116" overflow="visible" class="w-full h-full">' + [...groups].map(([k, v], i) => {
-    const open = Number(prev ?? v[0]), close = v[v.length - 1], x = i * step + step / 2; prev = close;
+  box.innerHTML = svg + [...groups.values()].map(([close, k], i) => {
+    const open = Number(prev ?? close), x = i * step + step / 2; prev = close;
     const color = close > open ? '#16a34a' : close < open ? '#dc2626' : '#64748b';
-    return `<rect x="${x - step * 0.3}" y="${Math.min(98, y(close))}" width="${step * 0.6}" height="${Math.max(2, close * 0.9)}" fill="${color}"><title>${k}: ${close}%</title></rect><text x="${x}" y="${Math.min(98, y(close)) - 3}" font-size="8" font-weight="700" text-anchor="middle" fill="${color}">${groups.size <= 12 || i % 5 === 0 ? close + '%' : ''}</text>${groups.size <= 12 || i % 5 === 0 ? `<text x="${x}" y="113" font-size="8" text-anchor="middle">${k}</text>` : ''}`;
+    return `<rect x="${x - step * 0.3}" y="${Math.min(98, y(close))}" width="${step * 0.6}" height="${Math.max(2, close * 0.9)}" fill="${color}"><title>${k}: ${close}%</title></rect><text x="${x}" y="${Math.min(98, y(close)) - 3}" font-size="8" font-weight="700" text-anchor="middle" fill="${color}">${true ? close + '%' : ''}</text>${true ? `<text x="${x}" y="113" font-size="8" text-anchor="middle">${k}</text>` : ''}`;
   }).join('') + '</svg>';
 };
 addEventListener('qb-admin', () => { doLogout(); setTimeout(() => { showScreen('screen-login'); showAdminLogin(true); }, 600); });
@@ -4825,6 +4846,31 @@ document.addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation();
   viewer(el.src || el.getAttribute('href'), el.tagName === 'A');
 }, true);
+/* एडमिन: छात्र का अकाउंट हमेशा के लिए हटाना */
+(() => {
+  const form = document.getElementById('editStudentForm');
+  form.insertAdjacentHTML('afterend', '<button type="button" id="editStDelete" class="w-full mt-2 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">🗑️ अकाउंट हमेशा के लिए हटाएँ</button>');
+  const btn = document.getElementById('editStDelete');
+  btn.addEventListener('click', async () => {
+    const st = state.students.find(x => String(x.roll) === document.getElementById('editStOrigName').value);
+    if (!st?.uid || cloud.role !== 'admin') return toast('यह अकाउंट नहीं हटाया जा सकता', 'err');
+    if (btn.dataset.sure !== st.uid) {
+      btn.dataset.sure = st.uid; btn.textContent = `पक्का? ${st.name} का सारा डेटा मिटेगा — दोबारा दबाएँ`;
+      setTimeout(() => { delete btn.dataset.sure; btn.textContent = '🗑️ अकाउंट हमेशा के लिए हटाएँ'; }, 5000);
+      return;
+    }
+    btn.disabled = true;
+    try {
+      const out = await otpCall(auth.currentUser, 'deleteUser', st.uid);
+      if (!out.ok || !out.deleted) throw new Error(out.error || 'Apps Script अपडेट नहीं है');
+      dropStudent(st.uid);
+      document.getElementById('editStudentModal').classList.remove('open');
+      document.getElementById('kundli')?.remove();
+      refresh(); toast('अकाउंट हटा दिया गया', 'ok');
+    } catch (e) { toast('नहीं हटा: ' + e.message, 'err'); }
+    btn.disabled = false;
+  });
+})();
 // कीबोर्ड आने पर हेडर अपनी जगह रहे
 const vv = window.visualViewport, shell = document.querySelector('.app-shell');
 if (!vv || !shell) return;
@@ -4861,34 +4907,9 @@ document.addEventListener('click', () => setTimeout(fitShell, 50));
   document.addEventListener('focusin', () => setTimeout(update, 300));
   document.addEventListener('focusout', () => setTimeout(update, 200));
   document.addEventListener('keydown', e => {
-    if (e.target.id === 'stDoubtInput' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    if (['stDoubtInput', 'waText'].includes(e.target.id) && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault(); e.target.form.requestSubmit();
     }
-  });
-})();
-/* एडमिन: छात्र का अकाउंट हमेशा के लिए हटाना */
-(() => {
-  const form = document.getElementById('editStudentForm');
-  form.insertAdjacentHTML('afterend', '<button type="button" id="editStDelete" class="w-full mt-2 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">🗑️ अकाउंट हमेशा के लिए हटाएँ</button>');
-  const btn = document.getElementById('editStDelete');
-  btn.addEventListener('click', async () => {
-    const st = state.students.find(x => String(x.roll) === document.getElementById('editStOrigName').value);
-    if (!st?.uid || cloud.role !== 'admin') return toast('यह अकाउंट नहीं हटाया जा सकता', 'err');
-    if (btn.dataset.sure !== st.uid) {
-      btn.dataset.sure = st.uid; btn.textContent = `पक्का? ${st.name} का सारा डेटा मिटेगा — दोबारा दबाएँ`;
-      setTimeout(() => { delete btn.dataset.sure; btn.textContent = '🗑️ अकाउंट हमेशा के लिए हटाएँ'; }, 5000);
-      return;
-    }
-    btn.disabled = true;
-    try {
-      const out = await otpCall(auth.currentUser, 'deleteUser', st.uid);
-      if (!out.ok || !out.deleted) throw new Error(out.error || 'Apps Script अपडेट नहीं है');
-      dropStudent(st.uid);
-      document.getElementById('editStudentModal').classList.remove('open');
-      document.getElementById('kundli')?.remove();
-      refresh(); toast('अकाउंट हटा दिया गया', 'ok');
-    } catch (e) { toast('नहीं हटा: ' + e.message, 'err'); }
-    btn.disabled = false;
   });
 })();
 </script>
