@@ -813,7 +813,7 @@
           <p id="chatPersonalNote" class="hidden text-[10.5px] font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-xl px-2.5 py-1.5 mb-2.5">🔒 यह चैट केवल आपके और एडमिन के बीच निजी है।</p>
           <div id="stDoubtList" class="rounded-2xl bg-white border border-slate-200 shadow-sm divide-y divide-slate-100 max-h-[45vh] overflow-y-auto mb-2.5"></div>
           <form id="stDoubtForm" class="flex gap-2">
-            <input id="stDoubtInput" type="text" required placeholder="अपना सवाल लिखें..." class="flex-1 min-w-0 px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs" />
+            <textarea id="stDoubtInput" rows="1" autocomplete="off" required placeholder="अपना सवाल लिखें..." class="flex-1 min-w-0 px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs" style="resize:none"></textarea>
             <button type="submit" aria-label="भेजें" class="w-9 h-9 shrink-0 rounded-full bg-indigo-700 text-white text-xs">➤</button>
           </form>
           </div>
@@ -4830,6 +4830,22 @@ function fitShell() {
 vv.addEventListener('resize', fitShell); vv.addEventListener('scroll', fitShell);
 document.addEventListener('focusin', () => setTimeout(fitShell, 300));
 document.addEventListener('click', () => setTimeout(fitShell, 50));
+})();
+</script>
+<style>.app-shell.typing .bottom-nav{display:none!important}</style>
+<script>
+/* चैट में टाइप करते समय नीचे का मेन्यू छिपाएँ, Enter से मैसेज भेजें */
+(() => {
+  const shell = document.querySelector('.app-shell');
+  const isChat = el => el && ['stDoubtInput', 'waText'].includes(el.id);
+  const update = () => shell.classList.toggle('typing', isChat(document.activeElement));
+  document.addEventListener('focusin', update);
+  document.addEventListener('focusout', () => setTimeout(update, 200));
+  document.addEventListener('keydown', e => {
+    if (e.target.id === 'stDoubtInput' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault(); e.target.form.requestSubmit();
+    }
+  });
 })();
 </script>
 </body>
