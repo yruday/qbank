@@ -4925,6 +4925,33 @@ else {
     hideSplash();
   });
 }
+/* एडमिन: छात्र का अकाउंट हमेशा के लिए हटाना */
+(() => {
+  const form = document.getElementById('editStudentForm');
+  form.insertAdjacentHTML('afterend', '<button type="button" id="editStDelete" class="w-full mt-2 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">🗑️ अकाउंट हमेशा के लिए हटाएँ</button>');
+  const btn = document.getElementById('editStDelete');
+  btn.insertAdjacentHTML('afterend', '<p id="editStDelMsg" role="status" class="text-center font-bold text-rose-700" style="font-size:11px;margin:4px 0 0"></p>');
+  const note = t => document.getElementById('editStDelMsg').textContent = t;
+  btn.addEventListener('click', async () => {
+    const st = state.students.find(x => String(x.roll) === document.getElementById('editStOrigName').value);
+    if (!st?.uid || cloud.role !== 'admin') return note('यह अकाउंट नहीं हटाया जा सकता (एडमिन लॉगिन या छात्र ID नहीं मिली)');
+    if (btn.dataset.sure !== st.uid) {
+      btn.dataset.sure = st.uid; btn.textContent = `पक्का? ${st.name} का सारा डेटा मिटेगा — दोबारा दबाएँ`;
+      setTimeout(() => { delete btn.dataset.sure; btn.textContent = '🗑️ अकाउंट हमेशा के लिए हटाएँ'; }, 5000);
+      return;
+    }
+    btn.disabled = true; note('हट रहा है, रुकें...');
+    try {
+      const out = await otpCall(auth.currentUser, 'deleteUser', st.uid);
+      if (!out.ok || !out.deleted) throw new Error(out.error || 'Apps Script अपडेट नहीं है');
+      dropStudent(st.uid);
+      document.getElementById('editStudentModal').classList.remove('open');
+      document.getElementById('kundli')?.remove();
+      refresh(); note(''); toast('अकाउंट हटा दिया गया', 'ok');
+    } catch (e) { note('नहीं हटा: ' + e.message); }
+    btn.disabled = false;
+  });
+})();
 })();
   </script>
 <script>
@@ -5041,33 +5068,6 @@ document.addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation();
   viewer(el.src || el.getAttribute('href'), el.tagName === 'A');
 }, true);
-/* एडमिन: छात्र का अकाउंट हमेशा के लिए हटाना */
-(() => {
-  const form = document.getElementById('editStudentForm');
-  form.insertAdjacentHTML('afterend', '<button type="button" id="editStDelete" class="w-full mt-2 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">🗑️ अकाउंट हमेशा के लिए हटाएँ</button>');
-  const btn = document.getElementById('editStDelete');
-  btn.insertAdjacentHTML('afterend', '<p id="editStDelMsg" role="status" class="text-center font-bold text-rose-700" style="font-size:11px;margin:4px 0 0"></p>');
-  const note = t => document.getElementById('editStDelMsg').textContent = t;
-  btn.addEventListener('click', async () => {
-    const st = state.students.find(x => String(x.roll) === document.getElementById('editStOrigName').value);
-    if (!st?.uid || cloud.role !== 'admin') return note('यह अकाउंट नहीं हटाया जा सकता (एडमिन लॉगिन या छात्र ID नहीं मिली)');
-    if (btn.dataset.sure !== st.uid) {
-      btn.dataset.sure = st.uid; btn.textContent = `पक्का? ${st.name} का सारा डेटा मिटेगा — दोबारा दबाएँ`;
-      setTimeout(() => { delete btn.dataset.sure; btn.textContent = '🗑️ अकाउंट हमेशा के लिए हटाएँ'; }, 5000);
-      return;
-    }
-    btn.disabled = true; note('हट रहा है, रुकें...');
-    try {
-      const out = await otpCall(auth.currentUser, 'deleteUser', st.uid);
-      if (!out.ok || !out.deleted) throw new Error(out.error || 'Apps Script अपडेट नहीं है');
-      dropStudent(st.uid);
-      document.getElementById('editStudentModal').classList.remove('open');
-      document.getElementById('kundli')?.remove();
-      refresh(); note(''); toast('अकाउंट हटा दिया गया', 'ok');
-    } catch (e) { note('नहीं हटा: ' + e.message); }
-    btn.disabled = false;
-  });
-})();
 // कीबोर्ड आने पर हेडर अपनी जगह रहे
 const vv = window.visualViewport, shell = document.querySelector('.app-shell');
 if (!vv || !shell) return;
