@@ -4602,14 +4602,21 @@ renderExamHub = function () {
   done.insertAdjacentHTML('afterend', '<button type="button" id="selfBtn" class="py-2.5 rounded-lg text-xs font-extrabold bg-indigo-700 text-white">✨ अपना टेस्ट बनाएँ</button>');
   const btn = document.getElementById('selfBtn'), field = 'w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs';
   document.getElementById('hubTabLevels').style.display = 'none';
-  done.addEventListener('click', () => document.getElementById('hubTestsCard').scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  // बने हुए पर अभी न दिए गए टेस्ट भी इसी सूची में
-  const pending = () => {
-    const me = currentStudent(), box = document.getElementById('doneList');
-    const left = (me.selfTests || []).filter(t => !state.attempts.some(a => String(a.roll) === String(me.roll) && a.rawSubject === t.title && a.ts >= t.ts));
-    box.insertAdjacentHTML('afterbegin', left.map(t => `<div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-2 text-xs"><b>✨ ${esc(t.title)} (${t.qs.length} प्रश्न)</b><button type="button" data-self="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold shrink-0">टेस्ट दें</button></div>`).join(''));
+  document.getElementById('hubTestsCard').insertAdjacentHTML('beforeend', '<div id="selfList" class="space-y-2" style="display:none"></div>');
+  let tab = 'done';
+  const paintTab = () => {
+    const mine = tab === 'self';
+    document.getElementById('doneList').style.display = mine ? 'none' : '';
+    document.getElementById('selfList').style.display = mine ? '' : 'none';
+    [[done, !mine], [btn, mine]].forEach(([b, on]) => b.className = `py-2.5 rounded-lg text-xs font-extrabold ${on ? 'bg-indigo-700 text-white shadow-sm' : 'text-slate-600'}`);
   };
-  document.getElementById('hubTestsCard').addEventListener('click', e => {
+  const renderSelf = () => {
+    const list = currentStudent().selfTests || [];
+    document.getElementById('selfList').innerHTML = `<button type="button" data-new class="w-full py-2.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">➕ नया टेस्ट बनाएँ</button>` + (list.map(t => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><b>${esc(t.title)}</b><p class="text-slate-500">${t.qs.length} प्रश्न • ${new Date(t.ts).toLocaleDateString('hi-IN')}</p></div><button type="button" data-self="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold shrink-0">टेस्ट दें</button></div>`).join('') || '<p class="text-xs text-slate-500 text-center py-2">अभी कोई टेस्ट सेव नहीं है।</p>');
+  };
+  done.addEventListener('click', () => { tab = 'done'; paintTab(); });
+  document.getElementById('selfList').addEventListener('click', e => {
+    if (e.target.closest('[data-new]')) return openNew();
     const id = e.target.dataset.self, t = id && currentStudent().selfTests?.find(x => x.id === id);
     if (t) run(t);
   });
@@ -4618,7 +4625,7 @@ renderExamHub = function () {
     btn.style.opacity = state.selfTest?.on ? '' : '.55';
   };
   const base = renderExamHub;
-  renderExamHub = function () { base(); sync(); pending(); };
+  renderExamHub = function () { base(); sync(); renderSelf(); paintTab(); };
   function run(t) {
     const c = state.selfTest || {}, active = currentStudent().activeLevel || 1;
     state.questions.push(...t.qs);
@@ -4633,15 +4640,19 @@ renderExamHub = function () {
   const pop = document.createElement('div');
   pop.className = 'modal-backdrop'; pop.id = 'selfModal';
   const select = (id, list) => `<select id="${id}" class="${field}">${list.map(v => `<option>${v}</option>`).join('')}</select>`;
-  pop.innerHTML = `<div class="bg-white rounded-2xl p-3 space-y-2" style="width:min(320px,92vw);max-height:88vh;overflow-y:auto"><div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">✨ अपना टेस्ट बनाएँ</h3><button type="button" data-x aria-label="बंद करें" style="width:32px;height:32px;font-size:22px;line-height:1">×</button></div><input id="sfTopic" class="${field}" placeholder="विषय / टॉपिक लिखें"><label data-o="lang" class="block text-xs">भाषा${select('sfLang', ['हिन्दी', 'English'])}</label><label data-o="time" class="block text-xs">समय (मिनट)<input id="sfTime" type="number" min="1" max="60" value="10" class="${field}"></label><button type="button" id="sfGo" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">टेस्ट शुरू करें</button></div>`;
+  pop.innerHTML = `<div class="bg-white rounded-2xl p-3 space-y-2" style="width:min(320px,92vw);max-height:88vh;overflow-y:auto"><div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">✨ अपना टेस्ट बनाएँ</h3><button type="button" data-x aria-label="बंद करें" style="width:32px;height:32px;font-size:22px;line-height:1">×</button></div><input id="sfTopic" class="${field}" placeholder="विषय / टॉपिक लिखें"><label data-o="lang" class="block text-xs">भाषा${select('sfLang', ['हिन्दी', 'English'])}</label><label data-o="time" class="block text-xs">समय (मिनट)<input id="sfTime" type="number" min="1" max="60" value="10" class="${field}"></label><button type="button" id="sfGo" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">प्रश्न तैयार करें</button><p id="sfMsg" class="text-xs font-bold text-center text-emerald-700"></p><button type="button" id="sfSave" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold" style="display:none">💾 टेस्ट सेव करें</button></div>`;
   document.querySelector('.app-shell').append(pop);
   const el = id => document.getElementById(id);
   pop.addEventListener('click', e => { if (e.target === pop || e.target.closest('[data-x]')) pop.classList.remove('open'); });
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', () => { tab = 'self'; renderSelf(); paintTab(); });
+  let draft = null;
+  const reset = () => { draft = null; el('sfGo').style.display = ''; el('sfSave').style.display = 'none'; el('sfMsg').textContent = ''; };
+  function openNew() {
     if (!state.selfTest?.on) return toast('यह सुविधा एडमिन ने अभी चालू नहीं की है', 'info');
     OPTS.forEach(([k]) => pop.querySelector(`[data-o="${k}"]`).style.display = state.selfTest?.[k] ? '' : 'none');
+    reset(); el('sfTopic').value = '';
     pop.classList.add('open');
-  });
+  }
   el('sfGo').addEventListener('click', async () => {
     const c = state.selfTest || {}, topic = el('sfTopic').value.trim(), go = el('sfGo');
     if (!topic) return toast('टॉपिक लिखें', 'warn');
@@ -4657,12 +4668,20 @@ renderExamHub = function () {
       const qs = JSON.parse(text.replace(/```json|```/g, '')).filter(x => x?.question && x.options?.length === 4 && [0, 1, 2, 3].includes(x.answer)).slice(0, n)
         .map((x, i) => ({ id: `self_${Date.now()}_${i}`, level: 0, subject: topic, question: String(x.question), options: x.options.map(String), answer: x.answer }));
       if (!qs.length) throw new Error('empty');
-      pop.classList.remove('open');
-      const me = currentStudent(), t = { id: `${Date.now()}`, title: topic, ts: Date.now(), min: Number(el('sfTime').value) || 10, lvl, qs };
-      me.selfTests = [t, ...(me.selfTests || [])].slice(0, 10);
-      saveState(); renderExamHub(); run(t);
+      if (!pop.classList.contains('open')) return;
+      draft = { id: `${Date.now()}`, title: topic, ts: Date.now(), min: Number(el('sfTime').value) || 10, lvl, qs };
+      el('sfMsg').textContent = `${qs.length} प्रश्न तैयार हैं, अब सेव करें`;
+      go.style.display = 'none'; el('sfSave').style.display = '';
     } catch (e) { toast('प्रश्न नहीं बन पाए, दोबारा कोशिश करें', 'err'); }
-    finally { go.disabled = false; go.textContent = 'टेस्ट शुरू करें'; }
+    finally { go.disabled = false; go.textContent = 'प्रश्न तैयार करें'; }
+  });
+
+  el('sfSave').addEventListener('click', () => {
+    if (!draft) return;
+    const me = currentStudent();
+    me.selfTests = [draft, ...(me.selfTests || [])].slice(0, 10);
+    saveState(); reset(); pop.classList.remove('open');
+    tab = 'self'; renderSelf(); paintTab(); toast('टेस्ट सेव हुआ', 'ok');
   });
 
   // एडमिन: छात्रों के बनाए टेस्ट
