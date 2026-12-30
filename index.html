@@ -7,14 +7,14 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="QBank" />
 <meta property="og:title" content="QBank" />
-<meta property="og:description" content="A bank of questions" />
+<meta property="og:description" content="Q Bank पर फ्री टेस्ट देकर और अपनी प्रतियोगी परीक्षा की तैयारी चेक करें और रिवार्ड भी पाए।" />
 <meta property="og:url" content="https://yruday.github.io/qbank/" />
-<meta property="og:image" content="https://yruday.github.io/qbank/qbank-share.jpg?v=2" />
+<meta property="og:image" content="https://yruday.github.io/qbank/qbank-share.jpg?v=3" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 
-<meta name="description" content="A bank of questions" />
+<meta name="description" content="Q Bank पर फ्री टेस्ट देकर और अपनी प्रतियोगी परीक्षा की तैयारी चेक करें और रिवार्ड भी पाए।" />
   <link rel="manifest" href="manifest.webmanifest" />
 <script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.bip = e; });</script>
 <meta name="theme-color" content="#312e81" />
@@ -2002,8 +2002,8 @@ if (muted) icon.insertAdjacentHTML('beforeend', '<path class="mute-line" d="M3 3
       pf('pfDoubt').addEventListener('click', () => { closeProfile(); showScreen('screen-st-chat'); });
       pf('pfSound').addEventListener('click', () => { const st = currentStudent(); st.muted = !st.muted; saveState(); paintSound(); });
       pf('pfShare').addEventListener('click', async () => {
-        const data = { title: 'QBank', text: 'QBank - A bank of questions\nQBank पर टेस्ट दें, लेवल पार करें और QCoins जीतें!' };
-        if (/^https?:/.test(location.protocol)) data.url = location.href.split('#')[0];
+        const data = { title: 'QBank', text: referCfg().text };
+        if (/^https?:/.test(location.protocol)) data.url = location.origin + location.pathname + (currentStudent().uid ? '?ref=' + currentStudent().uid : '');
         try {
           if (navigator.share) { await navigator.share(data); return; }
           await navigator.clipboard.writeText([data.text, data.url].filter(Boolean).join(' '));
@@ -3766,6 +3766,7 @@ updateHeader();
       });
 
       function renderAdQCoins() {
+renderCoinReport();
         document.getElementById('qcPerCorrect').value = state.coinSettings?.coinsPerCorrect ?? 10;
         document.getElementById('qcDailyLimit').value = state.coinSettings?.dailyCap ?? 0;
         document.getElementById('qcProCost').value = state.coinSettings?.proBadgeCost ?? 50;
@@ -4068,7 +4069,7 @@ toast(/wrong-password|invalid-credential|invalid-login/.test(x.code || x.message
       // ===== SERVER (Firebase) =====
 // Firebase Console > Project settings > Web app से अपनी config यहाँ चिपकाएँ
 const FIREBASE_CONFIG = { apiKey: 'AIzaSyCQ7IHnNV6fJDQphL8Fi9c5xrD-aVz-IcU', authDomain: 'qbank-a7ac4.firebaseapp.com', projectId: 'qbank-a7ac4', appId: '1:163804420409:web:1e8c280e61153725b130e8' };
-const CONTENT = ['customSubjects','coinSettings','scholarshipDesc','levelSettings','testSettings','customTests','questions','notices','liveAd','ads','testConfig','chatSettings','adResetAt'];
+const CONTENT = ['customSubjects','coinSettings','scholarshipDesc','levelSettings','testSettings','customTests','questions','notices','liveAd','ads','testConfig','chatSettings','adResetAt','referSettings'];
 var auth, db, cloud = { role: null, uid: null, timer: null, sent: {}, subs: [], signing: false };
 if (window.firebase && !FIREBASE_CONFIG.apiKey.startsWith('PASTE')) {
   firebase.initializeApp(FIREBASE_CONFIG); auth = firebase.auth(); db = firebase.firestore();
@@ -4154,6 +4155,7 @@ if (s.dp && !s.dpPrivate) p.dp = s.dp;
 const week = state.attempts.filter(a => String(a.roll) === String(s.roll) && a.ts > Date.now() - 7 * 864e5).slice(0, 100).map(a => [a.ts, a.pct]);
 if (week.length) p.week = week.map(r => ({ t: r[0], p: r[1] }));
 if (s.lbHidden) p.lbHidden = true;
+if (s.refBy) p.ref = s.refBy;
 writeIfChanged('public/' + s.uid, JSON.stringify(p), p);
   });
 }
@@ -4176,6 +4178,7 @@ function applyStudent(uid, json) {
 state.adViews = other(state.adViews || []).concat(d.adViews || []).sort((x, y) => y.ts - x.ts);
 }
 function refresh() {
+studentExtras();
   storeLocal();
   const id = document.querySelector('.screen.active')?.id;
   // ऐड का फ़ॉर्म भरते समय उसे दोबारा न भरें, वरना लिखा हुआ मिट जाता है
@@ -4242,6 +4245,7 @@ catch (e) { toast('सेशन सेव नहीं हुआ: ' + (e.code ||
 state.session = { role: 'student', name: st.name, roll: st.roll };
 }
   cloud.role = state.session.role;
+studentExtras();
 try { localStorage.setItem('qbank_has_account', '1'); } catch (e) {}
 if (signup) $id('stToggle').click();
 // 2 स्वागत संदेश (हर खाते में एक बार)
@@ -4372,6 +4376,7 @@ async function submitLogin(e, emailId, passId, errId) {
     if (isNew) {
       const roll = 'u_' + user.uid.slice(0, 10);
       const st = { name, roll, email, uid: user.uid, attemptsCount: 0, coins: 0, totalPct: 0, pro: false, blocked: false, unlockedLevel: 1, clearedLevels: [], levelCertificates: {}, ledger: [] };
+const ref = readRef(); if (ref && ref !== user.uid) st.refBy = ref;
       await db.doc('students/' + user.uid).set({ json: JSON.stringify({ student: st, attempts: [], doubts: [] }) });
 }
 $id(passId).value = '';
@@ -4925,6 +4930,73 @@ else {
     hideSplash();
   });
 }
+/* शेयर इनाम, इंस्टाल गिनती, QCoins रिपोर्ट, सूचना हटाना */
+function referCfg() {
+  return { on: true, need: 5, reward: 100, text: 'Q Bank पर फ्री टेस्ट देकर और अपनी प्रतियोगी परीक्षा की तैयारी चेक करें और रिवार्ड भी पाए।', ...(state.referSettings || {}) };
+}
+function readRef() { try { return localStorage.getItem('qbank_ref'); } catch (e) { return null; } }
+function studentExtras() {
+  if (cloud.role !== 'student') return;
+  const st = state.students.find(x => x.uid === cloud.uid); if (!st) return;
+  let changed = false, installed = matchMedia('(display-mode: standalone)').matches;
+  try { installed = installed || localStorage.getItem(INSTALL_KEY) === '1'; } catch (e) {}
+  if (installed && !st.installed) { st.installed = true; changed = true; }
+  const c = referCfg(), joined = state.students.filter(x => x.ref === st.uid).length;
+  const used = st.refUsed || 0, times = Math.floor((joined - used) / c.need);
+  if (c.on && times > 0) {
+    const amount = times * c.reward;
+    st.refUsed = used + times * c.need;
+    st.coins = (st.coins || 0) + amount;
+    (st.ledger = st.ledger || []).unshift({ label: 'दोस्तों को जोड़ने का इनाम', amount, ts: Date.now(), date: new Date().toLocaleDateString('hi-IN') });
+    toast(`+${amount} QCoins शेयर इनाम मिला!`, 'ok'); changed = true;
+  }
+  if (changed) saveState();
+}
+function renderCoinReport() {
+  let box = document.getElementById('coinReport');
+  if (!box) {
+    const f = 'class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"';
+    document.getElementById('screen-ad-qcoins').insertAdjacentHTML('afterbegin', `<div class="bg-white rounded-2xl p-3.5 border border-slate-200 text-xs space-y-2 mb-3"><h3 class="text-sm font-extrabold">📊 QCoins और इंस्टाल रिपोर्ट</h3><div id="coinReport" class="space-y-1 font-bold"></div></div>
+<form id="referForm" class="bg-white rounded-2xl p-3.5 border border-slate-200 text-xs space-y-2 mb-3"><h3 class="text-sm font-extrabold">🎁 शेयर इनाम सेटिंग</h3>
+<label class="flex justify-between font-bold">इनाम चालू <input id="rfOn" type="checkbox"></label>
+<label class="block">कितने दोस्त खाता बनाएँ<input id="rfNeed" type="number" min="1" required ${f}></label>
+<label class="block">इनाम (QCoins)<input id="rfReward" type="number" min="0" required ${f}></label>
+<label class="block">शेयर मैसेज<textarea id="rfText" rows="3" required ${f}></textarea></label>
+<button class="w-full py-2 rounded-xl bg-indigo-700 text-white font-bold">सेव करें</button></form>`);
+    const form = document.getElementById('referForm');
+    form.addEventListener('input', () => form.dataset.dirty = '1');
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      state.referSettings = { on: document.getElementById('rfOn').checked, need: Math.max(1, Math.floor(+document.getElementById('rfNeed').value) || 5), reward: Math.max(0, +document.getElementById('rfReward').value || 0), text: document.getElementById('rfText').value.trim() };
+      delete form.dataset.dirty; saveState(); toast('सेटिंग सेव हुई', 'ok');
+    });
+    box = document.getElementById('coinReport');
+  }
+  const list = state.students.filter(x => x.uid);
+  let left = 0, spent = 0;
+  list.forEach(st => { left += st.coins || 0; (st.ledger || []).forEach(l => { if (l.amount < 0) spent -= l.amount; }); });
+  box.innerHTML = [['कुल दिए गए QCoins', left + spent], ['खर्च / कटे', spent], ['छात्रों के पास बचे', left], ['कुल अकाउंट', list.length], ['एप इंस्टाल करने वाले छात्र', list.filter(x => x.installed).length], ['शेयर लिंक से जुड़े', list.filter(x => x.refBy).length]]
+    .map(([k, v]) => `<div class="flex justify-between"><span>${k}</span><span>${v}</span></div>`).join('');
+  if (!document.getElementById('referForm').dataset.dirty) {
+    const c = referCfg();
+    document.getElementById('rfOn').checked = c.on;
+    document.getElementById('rfNeed').value = c.need;
+    document.getElementById('rfReward').value = c.reward;
+    document.getElementById('rfText').value = c.text;
+  }
+}
+(() => {
+  try { const r = new URLSearchParams(location.search).get('ref'); if (r) localStorage.setItem('qbank_ref', r); } catch (e) {}
+  const form = document.getElementById('adNoticeForm'), list = document.createElement('div');
+  list.className = 'space-y-1 mt-2'; form.after(list);
+  const paint = () => list.innerHTML = state.notices.map((n, i) => `<div class="flex justify-between gap-2 p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs"><span>${esc(n.text)}</span><button type="button" data-i="${i}" class="text-rose-700 font-bold shrink-0">हटाएँ</button></div>`).join('');
+  list.addEventListener('click', e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    askConfirm('सूचना हटाएँ?', 'यह सभी छात्रों से हट जाएगी।', () => { state.notices.splice(+b.dataset.i, 1); saveState(); paint(); });
+  });
+  form.addEventListener('submit', () => setTimeout(paint));
+  new MutationObserver(paint).observe(document.getElementById('screen-ad-ads'), { attributes: true, attributeFilter: ['class'] });
+})();
 /* एडमिन: छात्र का अकाउंट हमेशा के लिए हटाना */
 (() => {
   const form = document.getElementById('editStudentForm');
