@@ -7,14 +7,14 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="QBank" />
 <meta property="og:title" content="QBank" />
-<meta property="og:description" content="Q Bank पर फ्री टेस्ट देकर और अपनी प्रतियोगी परीक्षा की तैयारी चेक करें और रिवार्ड भी पाए।" />
+<meta property="og:description" content="Q Bank पर फ्री टेस्ट दें और अपनी प्रतियोगी परीक्षा की तैयारी चेक करें साथ मे रिवार्ड भी पाए।" />
 <meta property="og:url" content="https://yruday.github.io/qbank/" />
 <meta property="og:image" content="https://yruday.github.io/qbank/qbank-share.jpg?v=3" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 
-<meta name="description" content="Q Bank पर फ्री टेस्ट देकर और अपनी प्रतियोगी परीक्षा की तैयारी चेक करें और रिवार्ड भी पाए।" />
+<meta name="description" content="Q Bank पर फ्री टेस्ट दें और अपनी प्रतियोगी परीक्षा की तैयारी चेक करें साथ मे रिवार्ड भी पाए।" />
   <link rel="manifest" href="manifest.webmanifest" />
 <script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.bip = e; });</script>
 <meta name="theme-color" content="#312e81" />
@@ -2005,7 +2005,13 @@ if (muted) icon.insertAdjacentHTML('beforeend', '<path class="mute-line" d="M3 3
         const data = { title: 'QBank', text: referCfg().text };
         if (/^https?:/.test(location.protocol)) data.url = location.origin + location.pathname + (currentStudent().uid ? '?ref=' + currentStudent().uid : '');
         try {
-          if (navigator.share) { await navigator.share(data); return; }
+          const img = referCfg().img;
+if (img && navigator.canShare) {
+const bytes = Uint8Array.from(atob(img.split(',')[1]), c => c.charCodeAt(0));
+const withImg = { files: [new File([bytes], 'qbank.jpg', { type: 'image/jpeg' })], text: [data.text, data.url].filter(Boolean).join('\n') };
+if (navigator.canShare(withImg)) { await navigator.share(withImg); return; }
+}
+if (navigator.share) { await navigator.share(data); return; }
           await navigator.clipboard.writeText([data.text, data.url].filter(Boolean).join(' '));
           toast('संदेश कॉपी हो गया', 'ok');
         } catch (e) {
@@ -4932,7 +4938,7 @@ else {
 }
 /* शेयर इनाम, इंस्टाल गिनती, QCoins रिपोर्ट, सूचना हटाना */
 function referCfg() {
-  return { on: true, need: 5, reward: 100, text: 'Q Bank पर फ्री टेस्ट देकर और अपनी प्रतियोगी परीक्षा की तैयारी चेक करें और रिवार्ड भी पाए।', ...(state.referSettings || {}) };
+  return { on: true, need: 5, reward: 100, text: 'Q Bank पर फ्री टेस्ट दें और अपनी प्रतियोगी परीक्षा की तैयारी चेक करें साथ मे रिवार्ड भी पाए।', ...(state.referSettings || {}), ...(state.referSettings?.text === 'Q Bank पर फ्री टेस्ट देकर और अपनी प्रतियोगी परीक्षा की तैयारी चेक करें और रिवार्ड भी पाए।' ? { text: 'Q Bank पर फ्री टेस्ट दें और अपनी प्रतियोगी परीक्षा की तैयारी चेक करें साथ मे रिवार्ड भी पाए।' } : {}) };
 }
 function readRef() { try { return localStorage.getItem('qbank_ref'); } catch (e) { return null; } }
 function studentExtras() {
@@ -4952,6 +4958,12 @@ function studentExtras() {
   }
   if (changed) saveState();
 }
+function paintShareImg(url) {
+  const img = document.getElementById('rfPreview');
+  if (url) img.src = url;
+  img.classList.toggle('hidden', !url);
+  document.getElementById('rfImgDel').classList.toggle('hidden', !url);
+}
 function renderCoinReport() {
   let box = document.getElementById('coinReport');
   if (!box) {
@@ -4962,12 +4974,28 @@ function renderCoinReport() {
 <label class="block">कितने दोस्त खाता बनाएँ<input id="rfNeed" type="number" min="1" required ${f}></label>
 <label class="block">इनाम (QCoins)<input id="rfReward" type="number" min="0" required ${f}></label>
 <label class="block">शेयर मैसेज<textarea id="rfText" rows="3" required ${f}></textarea></label>
+<label class="block">शेयर इमेज<input id="rfImg" type="file" accept="image/*" ${f}></label>
+<img id="rfPreview" alt="शेयर इमेज" class="hidden w-full rounded-xl">
+<button id="rfImgDel" type="button" class="hidden text-rose-700 font-bold">इमेज हटाएँ</button>
 <button class="w-full py-2 rounded-xl bg-indigo-700 text-white font-bold">सेव करें</button></form>`);
     const form = document.getElementById('referForm');
     form.addEventListener('input', () => form.dataset.dirty = '1');
+document.getElementById('rfImg').addEventListener('change', async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+    let q = 0.85, url = c.toDataURL('image/jpeg', q);
+    while (url.length > 180000 && q > 0.4) url = c.toDataURL('image/jpeg', q -= 0.1);
+    form._img = url; form.dataset.dirty = '1'; paintShareImg(url);
+  } catch (err) { toast('यह इमेज नहीं खुली', 'err'); }
+});
+document.getElementById('rfImgDel').addEventListener('click', () => { form._img = ''; form.dataset.dirty = '1'; document.getElementById('rfImg').value = ''; paintShareImg(''); });
     form.addEventListener('submit', e => {
       e.preventDefault();
-      state.referSettings = { on: document.getElementById('rfOn').checked, need: Math.max(1, Math.floor(+document.getElementById('rfNeed').value) || 5), reward: Math.max(0, +document.getElementById('rfReward').value || 0), text: document.getElementById('rfText').value.trim() };
+      state.referSettings = { on: document.getElementById('rfOn').checked, need: Math.max(1, Math.floor(+document.getElementById('rfNeed').value) || 5), reward: Math.max(0, +document.getElementById('rfReward').value || 0), text: document.getElementById('rfText').value.trim(), img: form._img ?? referCfg().img ?? '' };
+      delete form._img;
       delete form.dataset.dirty; saveState(); toast('सेटिंग सेव हुई', 'ok');
     });
     box = document.getElementById('coinReport');
@@ -4983,6 +5011,7 @@ function renderCoinReport() {
     document.getElementById('rfNeed').value = c.need;
     document.getElementById('rfReward').value = c.reward;
     document.getElementById('rfText').value = c.text;
+    paintShareImg(c.img);
   }
 }
 (() => {
