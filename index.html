@@ -4595,28 +4595,50 @@ renderExamHub = function () {
 
 // ===== अपना टेस्ट स्वयं बनाएँ =====
 (() => {
-  const OPTS = [['count', 'प्रश्न संख्या'], ['hard', 'कठिनाई'], ['lang', 'भाषा'], ['time', 'समय']];
+  const OPTS = [['lang', 'भाषा'], ['time', 'समय']];
   if (!CONTENT.includes('selfTest')) CONTENT.push('selfTest');
   const done = document.getElementById('hubTabTests');
   done.parentElement.classList.remove('grid-cols-1'); done.parentElement.classList.add('grid-cols-2');
   done.insertAdjacentHTML('afterend', '<button type="button" id="selfBtn" class="py-2.5 rounded-lg text-xs font-extrabold bg-indigo-700 text-white">✨ अपना टेस्ट बनाएँ</button>');
   const btn = document.getElementById('selfBtn'), field = 'w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs';
+  document.getElementById('hubTabLevels').style.display = 'none';
+  done.addEventListener('click', () => document.getElementById('hubTestsCard').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  // बने हुए पर अभी न दिए गए टेस्ट भी इसी सूची में
+  const pending = () => {
+    const me = currentStudent(), box = document.getElementById('doneList');
+    const left = (me.selfTests || []).filter(t => !state.attempts.some(a => String(a.roll) === String(me.roll) && a.rawSubject === t.title && a.ts >= t.ts));
+    box.insertAdjacentHTML('afterbegin', left.map(t => `<div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-2 text-xs"><b>✨ ${esc(t.title)} (${t.qs.length} प्रश्न)</b><button type="button" data-self="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold shrink-0">टेस्ट दें</button></div>`).join(''));
+  };
+  document.getElementById('hubTestsCard').addEventListener('click', e => {
+    const id = e.target.dataset.self, t = id && currentStudent().selfTests?.find(x => x.id === id);
+    if (t) run(t);
+  });
   const sync = () => {
-    const on = !!state.selfTest?.on;
-    btn.style.display = on ? '' : 'none';
-    done.parentElement.style.gridTemplateColumns = on ? '' : '1fr';
+    // बटन हमेशा दिखे; बंद होने पर हल्का दिखे
+    btn.style.opacity = state.selfTest?.on ? '' : '.55';
   };
   const base = renderExamHub;
-  renderExamHub = function () { base(); sync(); };
+  renderExamHub = function () { base(); sync(); pending(); };
+  function run(t) {
+    const c = state.selfTest || {}, active = currentStudent().activeLevel || 1;
+    state.questions.push(...t.qs);
+    try {
+      startExam('ALL', { title: t.title, qids: t.qs.map(q => q.id), qCount: t.qs.length, durationMin: t.min, neg: false, self: true, practice: !(c.level && t.qs.length >= 10 && (t.lvl || 0) >= active) });
+    } finally {
+      state.questions = state.questions.filter(q => !String(q.id).startsWith('self_'));
+      saveState();
+    }
+  }
 
   const pop = document.createElement('div');
   pop.className = 'modal-backdrop'; pop.id = 'selfModal';
   const select = (id, list) => `<select id="${id}" class="${field}">${list.map(v => `<option>${v}</option>`).join('')}</select>`;
-  pop.innerHTML = `<div class="bg-white rounded-2xl p-3 space-y-2" style="width:min(320px,92vw);max-height:88vh;overflow-y:auto"><h3 class="text-sm font-extrabold">✨ अपना टेस्ट बनाएँ</h3><input id="sfTopic" class="${field}" placeholder="विषय / टॉपिक लिखें"><label data-o="count" class="block text-xs">प्रश्न संख्या<input id="sfCount" type="number" min="1" max="30" value="10" class="${field}"></label><label data-o="hard" class="block text-xs">कठिनाई${select('sfHard', ['मध्यम', 'आसान', 'कठिन'])}</label><label data-o="lang" class="block text-xs">भाषा${select('sfLang', ['हिन्दी', 'English'])}</label><label data-o="time" class="block text-xs">समय (मिनट)<input id="sfTime" type="number" min="1" max="60" value="10" class="${field}"></label><button type="button" id="sfGo" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">टेस्ट शुरू करें</button><button type="button" data-x class="w-full py-1.5 text-xs font-bold">बंद करें</button></div>`;
+  pop.innerHTML = `<div class="bg-white rounded-2xl p-3 space-y-2" style="width:min(320px,92vw);max-height:88vh;overflow-y:auto"><div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">✨ अपना टेस्ट बनाएँ</h3><button type="button" data-x aria-label="बंद करें" style="width:32px;height:32px;font-size:22px;line-height:1">×</button></div><input id="sfTopic" class="${field}" placeholder="विषय / टॉपिक लिखें"><label data-o="lang" class="block text-xs">भाषा${select('sfLang', ['हिन्दी', 'English'])}</label><label data-o="time" class="block text-xs">समय (मिनट)<input id="sfTime" type="number" min="1" max="60" value="10" class="${field}"></label><button type="button" id="sfGo" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">टेस्ट शुरू करें</button></div>`;
   document.querySelector('.app-shell').append(pop);
   const el = id => document.getElementById(id);
   pop.addEventListener('click', e => { if (e.target === pop || e.target.closest('[data-x]')) pop.classList.remove('open'); });
   btn.addEventListener('click', () => {
+    if (!state.selfTest?.on) return toast('यह सुविधा एडमिन ने अभी चालू नहीं की है', 'info');
     OPTS.forEach(([k]) => pop.querySelector(`[data-o="${k}"]`).style.display = state.selfTest?.[k] ? '' : 'none');
     pop.classList.add('open');
   });
@@ -4624,10 +4646,11 @@ renderExamHub = function () {
     const c = state.selfTest || {}, topic = el('sfTopic').value.trim(), go = el('sfGo');
     if (!topic) return toast('टॉपिक लिखें', 'warn');
     if (!c.on || !c.key) return toast('यह सुविधा अभी चालू नहीं है, एडमिन से कहें', 'warn');
-    const n = Math.min(30, Math.max(1, Number(el('sfCount').value) || 10));
+    const n = Math.min(30, Math.max(1, Number(c.count) || 10));
+    const lvl = Number(c.qlevel) || currentStudent().activeLevel || 1;
     go.disabled = true; go.textContent = '⏳ प्रश्न बन रहे हैं...';
     try {
-      const prompt = `Write ${n} multiple choice exam questions on "${topic}". Difficulty: ${el('sfHard').value}. Language: ${el('sfLang').value}. Return only a JSON array of {"question":string,"options":[4 strings],"answer":index 0-3}.`;
+      const prompt = `Write ${n} multiple choice exam questions on "${topic}". Difficulty: level ${lvl} of 10 (1 is easiest, 10 is hardest). Language: ${el('sfLang').value}. Return only a JSON array of {"question":string,"options":[4 strings],"answer":index 0-3}.`;
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
       if (!res.ok) throw new Error(res.status);
       const text = (await res.json()).candidates[0].content.parts.map(p => p.text || '').join('');
@@ -4635,15 +4658,9 @@ renderExamHub = function () {
         .map((x, i) => ({ id: `self_${Date.now()}_${i}`, level: 0, subject: topic, question: String(x.question), options: x.options.map(String), answer: x.answer }));
       if (!qs.length) throw new Error('empty');
       pop.classList.remove('open');
-      state.questions.push(...qs);
-      const me = currentStudent(), min = Number(el('sfTime').value) || 10;
-      me.selfTests = [{ id: `${Date.now()}`, title: topic, ts: Date.now(), min, qs }, ...(me.selfTests || [])].slice(0, 10);
-      try {
-        startExam('ALL', { title: topic, qids: qs.map(q => q.id), qCount: qs.length, durationMin: Number(el('sfTime').value) || 10, neg: false, self: true, practice: !(c.level && qs.length >= 10) });
-      } finally {
-        state.questions = state.questions.filter(q => !String(q.id).startsWith('self_'));
-        saveState();
-      }
+      const me = currentStudent(), t = { id: `${Date.now()}`, title: topic, ts: Date.now(), min: Number(el('sfTime').value) || 10, lvl, qs };
+      me.selfTests = [t, ...(me.selfTests || [])].slice(0, 10);
+      saveState(); renderExamHub(); run(t);
     } catch (e) { toast('प्रश्न नहीं बन पाए, दोबारा कोशिश करें', 'err'); }
     finally { go.disabled = false; go.textContent = 'टेस्ट शुरू करें'; }
   });
@@ -4672,10 +4689,11 @@ renderExamHub = function () {
 
   // एडमिन सेटिंग
   const check = (k, t) => `<label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" data-sf="${k}">${t}</label>`;
-  el('screen-ad-settings').insertAdjacentHTML('afterbegin', `<form id="sfAdmin" class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-1.5"><h3 class="text-sm font-extrabold">✨ अपना टेस्ट बनाएँ (छात्र)</h3>${check('on', 'सुविधा चालू (ON)')}${check('coins', 'खुद के टेस्ट पर QCoins दें')}${check('level', 'खुद के टेस्ट से लेवल पास हो (कम से कम 10 प्रश्न)')}<p class="text-[11px]">छात्र को क्या-क्या दिखे:</p>${OPTS.map(([k, t]) => check(k, t)).join('')}<p class="text-[11px] text-rose-700">⚠️ चालू करने पर आपकी Gemini API key छात्रों के फ़ोन तक जाती है और कोई जानकार उसे निकाल सकता है।</p>${check('ok', 'मैं यह समझता हूँ, key साझा करें')}<button class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">सेव करें</button></form>`);
+  el('screen-ad-settings').insertAdjacentHTML('afterbegin', `<form id="sfAdmin" class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-1.5"><h3 class="text-sm font-extrabold">✨ अपना टेस्ट बनाएँ (छात्र)</h3>${check('on', 'सुविधा चालू (ON)')}${check('coins', 'खुद के टेस्ट पर QCoins दें')}${check('level', 'खुद के टेस्ट से लेवल पास हो (कम से कम 10 प्रश्न)')}<label class="block text-xs font-bold">कितने प्रश्न बनें (1-30)<input type="number" min="1" max="30" data-sfn="count" value="10" class="${field}"></label><label class="block text-xs font-bold">किस लेवल के प्रश्न बनें<select data-sfn="qlevel" class="${field}"><option value="0">छात्र के सक्रिय लेवल के</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option value="${n}">लेवल ${n}</option>`).join('')}</select></label><p class="text-[11px]">छात्र को क्या-क्या दिखे:</p>${OPTS.map(([k, t]) => check(k, t)).join('')}<p class="text-[11px] text-rose-700">⚠️ चालू करने पर आपकी Gemini API key छात्रों के फ़ोन तक जाती है और कोई जानकार उसे निकाल सकता है।</p>${check('ok', 'मैं यह समझता हूँ, key साझा करें')}<button class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">सेव करें</button></form>`);
   const form = el('sfAdmin'), boxes = [...form.querySelectorAll('[data-sf]')];
   let dirty = false;
-  const load = () => { if (!dirty) boxes.forEach(b => b.checked = !!(b.dataset.sf === 'ok' ? state.selfTest?.key : state.selfTest?.[b.dataset.sf])); };
+  const nums = [...form.querySelectorAll('[data-sfn]')];
+  const load = () => { if (!dirty) nums.forEach(x => x.value = state.selfTest?.[x.dataset.sfn] ?? (x.dataset.sfn === 'count' ? 10 : 0)); if (!dirty) boxes.forEach(b => b.checked = !!(b.dataset.sf === 'ok' ? state.selfTest?.key : state.selfTest?.[b.dataset.sf])); };
   new MutationObserver(load).observe(el('screen-ad-settings'), { attributes: true, attributeFilter: ['class'] });
   form.addEventListener('change', () => dirty = true);
   form.addEventListener('submit', e => {
@@ -4688,6 +4706,7 @@ renderExamHub = function () {
     if (v.on && !key) return toast('पहले "AI से बनाएँ" में API key डालकर एक बार प्रश्न बनाएँ', 'warn');
     state.selfTest = { ...v, key: v.on ? key : '', model };
     delete state.selfTest.ok;
+    nums.forEach(x => state.selfTest[x.dataset.sfn] = Number(x.value));
     dirty = false; saveState(); sync(); toast('सेटिंग सेव हुई', 'ok');
   });
 })();
