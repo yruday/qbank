@@ -4408,7 +4408,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .wa.me{margin-left:auto;background:#d9fdd3}.wa small{display:block;text-align:right;font-size:10px;color:#667}.wa img{max-width:220px;width:100%;border-radius:8px}
 .wa button{margin-left:8px}.tk2{color:#1d9bf0;font-weight:700}
 #adDoubtsList p.bg-indigo-700{background:#d9fdd3;color:#111}#adDoubtsList p.bg-indigo-700 span{color:#075e54}
-#hubTestsCard>:not(#doneList),#stSubjectSearch{display:none!important}</style>`);
+#hubTestsCard>:not(#doneList):not(#selfList),#stSubjectSearch{display:none!important}</style>`);
 [['chatTicks','✓✓ रीड टिक'],['chatEdit','✏️ मैसेज बदलना'],['chatDel','🗑️ मैसेज हटाना'],['chatPhoto','📷 फोटो भेजना'],['chatPdf','📄 PDF भेजना']].forEach(([id, label]) => {
   document.getElementById('chSetBox').insertAdjacentHTML('beforeend', `<label class="flex justify-between p-3 mt-2 rounded-xl bg-white border border-slate-200 text-sm font-bold">${label}<input type="checkbox" id="${id}" checked></label>`);
   document.getElementById(id).addEventListener('change', e => { state.chatSettings = { ...chatCfg(), [CHAT_TOGGLES[id]]: e.target.checked }; saveState(); toast('चैट सेटिंग सेव हुई', 'ok'); });
