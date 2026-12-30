@@ -2798,7 +2798,7 @@ const selected = mix(picked).map(q => {
         if (!repeat) selected.forEach(q => { st.seen[q.id] = (st.seen[q.id] || 0) + 1; });
         saveState();
         const durationSec = setup?.durationMin > 0 ? Number(setup.durationMin) * 60 : Math.max(60, selected.length * Number(state.testSettings?.secPerQuestion || 30));
-        activeExam = { subject: customTest ? customTest.title : (subject === 'ALL' ? 'All Mix' : subject), practice: !!setup?.practice, ctId: customTest?.id || '', levelId: st.activeLevel || 1, neg: setup?.neg, negVal: setup?.negVal, questions: selected, answers: {}, idx: 0, timeLeft: durationSec };
+        activeExam = { subject: customTest ? customTest.title : (subject === 'ALL' ? 'All Mix' : subject), practice: !!setup?.practice, self: !!setup?.self, ctId: customTest?.id || '', levelId: st.activeLevel || 1, neg: setup?.neg, negVal: setup?.negVal, questions: selected, answers: {}, idx: 0, timeLeft: durationSec };
         showScreen('screen-st-exam');
         maybeShowAd('testStart');
       }
@@ -2943,6 +2943,7 @@ const selected = mix(picked).map(q => {
           st.rewarded.push(...keys);
         });
         else setTimeout(() => toast(`कॉइन पाने के लिए कम से कम ${MIN_CORRECT} प्रश्न सही करें`, 'info'), 900);
+        if (activeExam.self && !state.selfTest?.coins) earnedCoins = 0;
         st.coinToday = (st.coinToday || 0) + earnedCoins;
         if (capped) setTimeout(() => toast(`आज की कॉइन सीमा (${limit}) पूरी हो गई। अभ्यास जारी रखें!`, 'info'), 900);
         st.attemptsCount = (st.attemptsCount || 0) + 1;
@@ -4563,6 +4564,134 @@ renderExamHub = function () {
   const me = String(currentStudent().roll);
   document.getElementById('doneList').innerHTML = state.attempts.filter(a => String(a.roll) === me).map(a => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between gap-2"><div><p class="text-xs font-extrabold">${esc(a.subject)}</p><p class="text-[11px] text-slate-500">${esc(a.date)} ${esc(a.time)} • ${Number(a.correct) || 0}/${Number(a.total) || 0}</p></div><b class="text-sm ${a.pct >= 70 ? 'text-emerald-600' : 'text-amber-600'}">${Number(a.pct) || 0}%</b></div>`).join('') || '<p class="text-xs text-center text-slate-500">अभी कोई टेस्ट नहीं दिया। होम से लाइव टेस्ट दें।</p>';
 };
+
+// ===== QCoins बैलेंस + फ़िल्टर =====
+(() => {
+  const modal = document.getElementById('coinsModal'), list = document.getElementById('ledgerEntriesList');
+  if (!modal || !list) return;
+  list.insertAdjacentHTML('beforebegin', '<div id="qcBal"><span class="qc-coin">🪙</span><b></b><small>QCoins बैलेंस</small></div><div id="qcTabs">' + [['all', 'सभी'], ['cr', 'क्रेडिट'], ['dr', 'डेबिट']].map(([k, t]) => `<button type="button" data-f="${k}">${t}</button>`).join('') + '</div>');
+  let f = 'all';
+  const paint = () => {
+    document.querySelector('#qcBal b').textContent = currentStudent()?.coins || 0;
+    document.querySelectorAll('#qcTabs button').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+    [...list.children].forEach(el => {
+      const m = el.textContent.trim().match(/([+-])\d+$/);
+      el.style.display = f === 'all' || (m && (m[1] === '-') === (f === 'dr')) ? '' : 'none';
+    });
+  };
+  document.getElementById('qcTabs').addEventListener('click', e => { if (e.target.dataset.f) { f = e.target.dataset.f; list.scrollTop = 0; paint(); } });
+  new MutationObserver(paint).observe(list, { childList: true });
+  new MutationObserver(() => { if (modal.classList.contains('open')) paint(); }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+  document.head.insertAdjacentHTML('beforeend', `<style>
+#coinsModal>div{width:min(340px,92vw);max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;overflow-y:auto}
+#coinsModal #ledgerEntriesList{max-height:40vh;max-height:40dvh;min-height:90px}
+#qcBal{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:#312e81;color:#fff}
+#qcBal b{font-size:20px}#qcBal small{margin-left:auto;font-size:11px}
+.qc-coin{display:inline-block;font-size:26px;animation:qcSpin 2s linear infinite}@keyframes qcSpin{to{transform:rotateY(360deg)}}
+#qcTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#qcTabs button{padding:5px;border-radius:8px;background:#f1f5f9;color:#334155;font:700 11px sans-serif}
+#qcTabs button.on{background:#4338ca;color:#fff}</style>`);
+})();
+
+// ===== अपना टेस्ट स्वयं बनाएँ =====
+(() => {
+  const OPTS = [['count', 'प्रश्न संख्या'], ['hard', 'कठिनाई'], ['lang', 'भाषा'], ['time', 'समय']];
+  if (!CONTENT.includes('selfTest')) CONTENT.push('selfTest');
+  const done = document.getElementById('hubTabTests');
+  done.parentElement.classList.remove('grid-cols-1'); done.parentElement.classList.add('grid-cols-2');
+  done.insertAdjacentHTML('afterend', '<button type="button" id="selfBtn" class="py-2.5 rounded-lg text-xs font-extrabold bg-indigo-700 text-white">✨ अपना टेस्ट बनाएँ</button>');
+  const btn = document.getElementById('selfBtn'), field = 'w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs';
+  const sync = () => {
+    const on = !!state.selfTest?.on;
+    btn.style.display = on ? '' : 'none';
+    done.parentElement.style.gridTemplateColumns = on ? '' : '1fr';
+  };
+  const base = renderExamHub;
+  renderExamHub = function () { base(); sync(); };
+
+  const pop = document.createElement('div');
+  pop.className = 'modal-backdrop'; pop.id = 'selfModal';
+  const select = (id, list) => `<select id="${id}" class="${field}">${list.map(v => `<option>${v}</option>`).join('')}</select>`;
+  pop.innerHTML = `<div class="bg-white rounded-2xl p-3 space-y-2" style="width:min(320px,92vw);max-height:88vh;overflow-y:auto"><h3 class="text-sm font-extrabold">✨ अपना टेस्ट बनाएँ</h3><input id="sfTopic" class="${field}" placeholder="विषय / टॉपिक लिखें"><label data-o="count" class="block text-xs">प्रश्न संख्या<input id="sfCount" type="number" min="1" max="30" value="10" class="${field}"></label><label data-o="hard" class="block text-xs">कठिनाई${select('sfHard', ['मध्यम', 'आसान', 'कठिन'])}</label><label data-o="lang" class="block text-xs">भाषा${select('sfLang', ['हिन्दी', 'English'])}</label><label data-o="time" class="block text-xs">समय (मिनट)<input id="sfTime" type="number" min="1" max="60" value="10" class="${field}"></label><button type="button" id="sfGo" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">टेस्ट शुरू करें</button><button type="button" data-x class="w-full py-1.5 text-xs font-bold">बंद करें</button></div>`;
+  document.querySelector('.app-shell').append(pop);
+  const el = id => document.getElementById(id);
+  pop.addEventListener('click', e => { if (e.target === pop || e.target.closest('[data-x]')) pop.classList.remove('open'); });
+  btn.addEventListener('click', () => {
+    OPTS.forEach(([k]) => pop.querySelector(`[data-o="${k}"]`).style.display = state.selfTest?.[k] ? '' : 'none');
+    pop.classList.add('open');
+  });
+  el('sfGo').addEventListener('click', async () => {
+    const c = state.selfTest || {}, topic = el('sfTopic').value.trim(), go = el('sfGo');
+    if (!topic) return toast('टॉपिक लिखें', 'warn');
+    if (!c.on || !c.key) return toast('यह सुविधा अभी चालू नहीं है, एडमिन से कहें', 'warn');
+    const n = Math.min(30, Math.max(1, Number(el('sfCount').value) || 10));
+    go.disabled = true; go.textContent = '⏳ प्रश्न बन रहे हैं...';
+    try {
+      const prompt = `Write ${n} multiple choice exam questions on "${topic}". Difficulty: ${el('sfHard').value}. Language: ${el('sfLang').value}. Return only a JSON array of {"question":string,"options":[4 strings],"answer":index 0-3}.`;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+      if (!res.ok) throw new Error(res.status);
+      const text = (await res.json()).candidates[0].content.parts.map(p => p.text || '').join('');
+      const qs = JSON.parse(text.replace(/```json|```/g, '')).filter(x => x?.question && x.options?.length === 4 && [0, 1, 2, 3].includes(x.answer)).slice(0, n)
+        .map((x, i) => ({ id: `self_${Date.now()}_${i}`, level: 0, subject: topic, question: String(x.question), options: x.options.map(String), answer: x.answer }));
+      if (!qs.length) throw new Error('empty');
+      pop.classList.remove('open');
+      state.questions.push(...qs);
+      const me = currentStudent(), min = Number(el('sfTime').value) || 10;
+      me.selfTests = [{ id: `${Date.now()}`, title: topic, ts: Date.now(), min, qs }, ...(me.selfTests || [])].slice(0, 10);
+      try {
+        startExam('ALL', { title: topic, qids: qs.map(q => q.id), qCount: qs.length, durationMin: Number(el('sfTime').value) || 10, neg: false, self: true, practice: !(c.level && qs.length >= 10) });
+      } finally {
+        state.questions = state.questions.filter(q => !String(q.id).startsWith('self_'));
+        saveState();
+      }
+    } catch (e) { toast('प्रश्न नहीं बन पाए, दोबारा कोशिश करें', 'err'); }
+    finally { go.disabled = false; go.textContent = 'टेस्ट शुरू करें'; }
+  });
+
+  // एडमिन: छात्रों के बनाए टेस्ट
+  el('screen-ad-tests').insertAdjacentHTML('afterbegin', '<details id="sfList" class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm"><summary class="text-sm font-extrabold cursor-pointer">🧑‍🎓 छात्रों के बनाए टेस्ट</summary><div class="space-y-1.5 pt-2"></div></details>');
+  const all = () => state.students.flatMap(s => (s.selfTests || []).map(t => ({ s, t }))).sort((a, b) => b.t.ts - a.t.ts);
+  const show = () => {
+    el('sfList').querySelector('div').innerHTML = all().map(({ s, t }) => {
+      const live = state.customTests.some(x => x.id === `ct_${t.id}`);
+      return `<details class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"><summary class="cursor-pointer"><b>${esc(s.name)}</b> • ${esc(t.title)} • ${t.qs.length} प्रश्न • ${new Date(t.ts).toLocaleDateString('hi-IN')}</summary>${t.qs.map((q, i) => `<p class="mt-1">${i + 1}. ${esc(q.question)}<br><span class="text-emerald-700">✓ ${esc(q.options[q.answer])}</span></p>`).join('')}<button type="button" data-live="${esc(t.id)}" ${live ? 'disabled' : ''} class="w-full mt-2 py-1.5 rounded-lg ${live ? 'bg-slate-200' : 'bg-emerald-600 text-white'} font-extrabold">${live ? '✓ जोड़ा जा चुका है' : 'सबके लिए लाइव करें'}</button></details>`;
+    }).join('') || '<p class="text-xs text-slate-500">अभी किसी ने टेस्ट नहीं बनाया।</p>';
+  };
+  new MutationObserver(show).observe(el('screen-ad-tests'), { attributes: true, attributeFilter: ['class'] });
+  el('sfList').addEventListener('toggle', () => { if (el('sfList').open) show(); });
+  el('sfList').addEventListener('click', e => {
+    const id = e.target.dataset.live, hit = id && all().find(x => x.t.id === id);
+    if (!hit) return;
+    const { t } = hit, qs = t.qs.map((q, i) => ({ ...q, id: `qb_${t.id}_${i}` }));
+    state.questions = qs.concat(state.questions);
+    if (!Array.isArray(state.customSubjects)) state.customSubjects = [];
+    if (!state.customSubjects.includes(t.title)) state.customSubjects.push(t.title);
+    state.customTests.unshift({ id: `ct_${t.id}`, start: '', end: '', level: 0, title: t.title, subject: t.title, status: 'Live', qCount: qs.length, durationMin: t.min, qids: qs.map(q => q.id) });
+    saveState(); show(); toast('टेस्ट सबके लिए लाइव हुआ', 'ok');
+  });
+
+  // एडमिन सेटिंग
+  const check = (k, t) => `<label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" data-sf="${k}">${t}</label>`;
+  el('screen-ad-settings').insertAdjacentHTML('afterbegin', `<form id="sfAdmin" class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-1.5"><h3 class="text-sm font-extrabold">✨ अपना टेस्ट बनाएँ (छात्र)</h3>${check('on', 'सुविधा चालू (ON)')}${check('coins', 'खुद के टेस्ट पर QCoins दें')}${check('level', 'खुद के टेस्ट से लेवल पास हो (कम से कम 10 प्रश्न)')}<p class="text-[11px]">छात्र को क्या-क्या दिखे:</p>${OPTS.map(([k, t]) => check(k, t)).join('')}<p class="text-[11px] text-rose-700">⚠️ चालू करने पर आपकी Gemini API key छात्रों के फ़ोन तक जाती है और कोई जानकार उसे निकाल सकता है।</p>${check('ok', 'मैं यह समझता हूँ, key साझा करें')}<button class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">सेव करें</button></form>`);
+  const form = el('sfAdmin'), boxes = [...form.querySelectorAll('[data-sf]')];
+  let dirty = false;
+  const load = () => { if (!dirty) boxes.forEach(b => b.checked = !!(b.dataset.sf === 'ok' ? state.selfTest?.key : state.selfTest?.[b.dataset.sf])); };
+  new MutationObserver(load).observe(el('screen-ad-settings'), { attributes: true, attributeFilter: ['class'] });
+  form.addEventListener('change', () => dirty = true);
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const v = Object.fromEntries(boxes.map(b => [b.dataset.sf, b.checked]));
+    let key = '', model = '';
+    try { key = localStorage.getItem('qbank_ai_key') || ''; } catch (err) {}
+    model = el('aiModel').value.trim();
+    if (v.on && !v.ok) return toast('key साझा करने की सहमति पर टिक करें', 'warn');
+    if (v.on && !key) return toast('पहले "AI से बनाएँ" में API key डालकर एक बार प्रश्न बनाएँ', 'warn');
+    state.selfTest = { ...v, key: v.on ? key : '', model };
+    delete state.selfTest.ok;
+    dirty = false; saveState(); sync(); toast('सेटिंग सेव हुई', 'ok');
+  });
+})();
+
 // कैंडल चार्ट W / M / Y
 let range = 'A';
 growthBars = true; // पहले कैंडल, टैप पर लाइन
@@ -4965,6 +5094,57 @@ document.addEventListener('click', () => setTimeout(fitShell, 50));
   if (window.ResizeObserver) { const ro = new ResizeObserver(later); ro.observe(main); ro.observe(card); }
   new MutationObserver(later).observe(card, { attributes: true, attributeFilter: ['class'] });
   later();
+})();
+</script>
+<style>
+/* बोनस / डेबिट: कम्पैक्ट कार्ड */
+#qcoinsAdjustForm{box-sizing:border-box;width:100%;max-width:420px;margin-inline:auto;padding:10px;container-type:inline-size;font-size:12px;font-size:clamp(11px,3.3cqw,13px)}
+#qcoinsAdjustForm>*+*{margin-top:6px}
+#qcoinsAdjustForm h3{font-size:1.05em;margin:0}
+#qcoinsAdjustForm input,#qcoinsAdjustForm select,#qcoinsAdjustForm button{box-sizing:border-box;min-width:0;min-height:0;height:32px;padding:0 8px;font-size:1em;border-radius:9px}
+#qcoinsAdjustForm .grid{grid-template-columns:auto minmax(0,2fr) minmax(0,3fr);gap:6px}
+#qcoinsAdjustForm #qcSearch{width:100%;background:#f8fafc;border:1px solid #e2e8f0}
+#qcoinsAdjustForm select{width:100%}
+#qcoinsAdjustForm #qcSign{width:36px;padding:0;font-size:18px;font-weight:800;color:#fff;background:#059669}
+#qcoinsAdjustForm #qcSign[aria-pressed="true"]{background:#e11d48}
+</style>
+<script>
+/* छात्र खोज और +/− टॉगल */
+(() => {
+  const form = document.getElementById('qcoinsAdjustForm');
+  if (!form) return;
+  const sel = document.getElementById('qcAdjStudent'), amt = document.getElementById('qcAdjAmount');
+  form.querySelector('h3').textContent = 'बोनस / डेबिट';
+  sel.insertAdjacentHTML('beforebegin', '<input id="qcSearch" type="search" placeholder="🔍 नाम या ईमेल खोजें" aria-label="छात्र खोजें" autocomplete="off">');
+  amt.insertAdjacentHTML('beforebegin', '<button type="button" id="qcSign" aria-pressed="false" aria-label="बोनस">+</button>');
+  amt.placeholder = 'कॉइन'; amt.min = '1';
+  const search = document.getElementById('qcSearch'), sign = document.getElementById('qcSign');
+  let all = [...sel.options];
+  const watch = new MutationObserver(() => { all = [...sel.options]; filter(); });
+  function filter() {
+    const q = search.value.trim().toLowerCase(), old = sel.value;
+    const list = all.filter(o => o.textContent.toLowerCase().includes(q));
+    sel.replaceChildren(...(list.length ? list : [new Option('कोई छात्र नहीं मिला', '')]));
+    if (list.some(o => o.value === old)) sel.value = old; else sel.selectedIndex = 0;
+    watch.takeRecords();
+  }
+  watch.observe(sel, { childList: true });
+  search.addEventListener('input', filter);
+  search.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+  function setDebit(d) {
+    sign.setAttribute('aria-pressed', d); sign.textContent = d ? '−' : '+';
+    sign.setAttribute('aria-label', d ? 'डेबिट' : 'बोनस');
+  }
+  sign.addEventListener('click', () => setDebit(sign.getAttribute('aria-pressed') !== 'true'));
+  amt.addEventListener('input', () => { if (Number(amt.value) < 0) { setDebit(true); amt.value = Math.abs(amt.value); } });
+  // ऐप के सेव करने से पहले रकम पर सही चिह्न लगाएँ
+  document.addEventListener('submit', e => {
+    if (e.target !== form) return;
+    const v = Math.abs(Number(amt.value));
+    amt.min = '';
+    amt.value = sign.getAttribute('aria-pressed') === 'true' ? -v : v;
+    setTimeout(() => { amt.value = ''; amt.min = '1'; setDebit(false); });
+  }, true);
 })();
 </script>
 </body>
