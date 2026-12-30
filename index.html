@@ -4928,5 +4928,44 @@ document.addEventListener('click', () => setTimeout(fitShell, 50));
   });
 })();
 </script>
+<style>
+/* My Level: हर स्क्रीन पर ऑटो फिट */
+#hubLevelsCard .lvl-trophy{font-size:44px;font-size:clamp(36px,min(14vw,7.5vh),72px);line-height:1.15}
+#stLevelsList{container-type:size}
+#stLevelsList .lvl-row{min-height:27px}
+#stLevelsList .lvl-row p:first-child{font-size:11px;font-size:clamp(11px,min(2.6cqh,3.6cqw),17px)}
+#stLevelsList .lvl-row p+p,#stLevelsList .lvl-row p+p span{font-size:9px;font-size:clamp(9px,min(2.1cqh,2.9cqw),13px)}
+#stLevelsList .lvl-row button,#stLevelsList .lvl-row .h-6{height:24px;height:clamp(22px,7cqh,42px);font-size:10px;font-size:clamp(10px,min(2.3cqh,3.2cqw),15px)}
+#stLevelsList .lvl-row .w-14{width:56px;width:clamp(48px,17cqw,88px)}
+#stLevelsList .lvl-row .w-8{width:32px;width:clamp(28px,11cqw,56px)}
+#stLevelsList .lvl-row .lvl-dot{width:22px;height:22px;width:clamp(20px,min(6cqh,8cqw),34px);height:clamp(20px,min(6cqh,8cqw),34px)}
+#stLevelsList .lvl-row .lvl-node{width:clamp(22px,8.5cqw,36px)}
+#stLevelsList .lvl-row .lvl-node::before{left:calc(50% - 1px)}
+</style>
+<script>
+/* My Level कार्ड की ऊँचाई नीचे के मेन्यू तक की बची जगह के बराबर रखें */
+(() => {
+  const card = document.getElementById('hubLevelsCard'), main = document.getElementById('appMain');
+  if (!card || !main) return;
+  let frame = 0;
+  function fit() {
+    frame = 0;
+    if (!card.getClientRects().length) return;
+    const nav = document.querySelector('.bottom-nav'), m = main.getBoundingClientRect();
+    const n = nav && nav.getClientRects().length ? nav.getBoundingClientRect() : null;
+    const bottom = n ? Math.min(m.bottom, n.top) : m.bottom;
+    const top = card.getBoundingClientRect().top + main.scrollTop;
+    const wrap = getComputedStyle(card.parentElement);
+    const gap = parseFloat(wrap.paddingBottom) + parseFloat(wrap.borderBottomWidth) + 8;
+    const h = Math.round(Math.max(330, Math.min(760, bottom - top - gap))) + 'px';
+    if (card.style.height !== h) { card.style.flex = 'none'; card.style.height = h; }
+  }
+  const later = () => { if (!frame) frame = requestAnimationFrame(fit); };
+  addEventListener('resize', later);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(later); ro.observe(main); ro.observe(card); }
+  new MutationObserver(later).observe(card, { attributes: true, attributeFilter: ['class'] });
+  later();
+})();
+</script>
 </body>
 </html>
