@@ -4709,7 +4709,7 @@ renderExamHub = function () {
   });
 
   // एडमिन: छात्रों के बनाए टेस्ट
-  el('screen-ad-tests').insertAdjacentHTML('afterbegin', '<details id="sfList" class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm"><summary class="text-sm font-extrabold cursor-pointer">🧑‍🎓 छात्रों के बनाए टेस्ट</summary><div class="space-y-1.5 pt-2"></div></details>');
+  el('aiGo').closest('#screen-ad-tests>div').insertAdjacentHTML('afterend', '<details id="sfList" class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm"><summary class="text-sm font-extrabold cursor-pointer">🧑‍🎓 छात्रों के बनाए टेस्ट</summary><div class="space-y-1.5 pt-2"></div></details>');
   const all = () => state.students.flatMap(s => (s.selfTests || []).map(t => ({ s, t }))).sort((a, b) => b.t.ts - a.t.ts);
   const show = () => {
     el('sfList').querySelector('div').innerHTML = all().map(({ s, t }) => {
@@ -5259,6 +5259,11 @@ document.addEventListener('click', () => setTimeout(fitShell, 50));
 #qcoinsAdjustForm .grid{grid-template-columns:auto minmax(0,2fr) minmax(0,3fr);gap:6px}
 #qcoinsAdjustForm #qcSearch{width:100%;background:#f8fafc;border:1px solid #e2e8f0}
 #qcoinsAdjustForm select{width:100%}
+#qcoinsAdjustForm #qcPick{width:100%;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#qcoinsAdjustForm #qcList{max-height:220px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:9px}
+#qcoinsAdjustForm #qcList button{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;width:100%;height:auto;padding:5px 8px;text-align:left;font-size:11px;line-height:1.35;border-radius:0;border-bottom:1px solid #f1f5f9}
+#qcoinsAdjustForm #qcList small{grid-column:1/-1;font-size:9.5px;color:#64748b;overflow-wrap:anywhere}
+#qcoinsAdjustForm #qcList button.on{background:#eef2ff}
 #qcoinsAdjustForm #qcSign{width:36px;padding:0;font-size:18px;font-weight:800;color:#fff;background:#059669}
 #qcoinsAdjustForm #qcSign[aria-pressed="true"]{background:#e11d48}
 </style>
@@ -5283,6 +5288,24 @@ document.addEventListener('click', () => setTimeout(fitShell, 50));
     watch.takeRecords();
   }
   watch.observe(sel, { childList: true });
+sel.required = false; sel.style.display = 'none';
+sel.insertAdjacentHTML('afterend', '<button type="button" id="qcPick" aria-expanded="false"></button><div id="qcList" hidden></div>');
+const pick = document.getElementById('qcPick'), box = document.getElementById('qcList');
+const openList = o => { box.hidden = !o; pick.setAttribute('aria-expanded', o); };
+function paintList() {
+  pick.textContent = (sel.selectedOptions[0]?.textContent || 'छात्र चुनें') + '  ▾';
+  box.replaceChildren(...[...sel.options].map(o => {
+    const b = document.createElement('button'), m = o.textContent.match(/^(.*?) • (.*) \((🪙 -?\d+)\)$/);
+    b.type = 'button'; b.className = o.selected ? 'on' : '';
+    (m ? [m[1], m[3], m[2]] : [o.textContent]).forEach((t, i) => { const e = document.createElement(['b', 'span', 'small'][i]); e.textContent = t; b.append(e); });
+    b.addEventListener('click', () => { sel.value = o.value; openList(false); paintList(); });
+    return b;
+  }));
+}
+new MutationObserver(paintList).observe(sel, { childList: true });
+pick.addEventListener('click', () => openList(box.hidden));
+search.addEventListener('input', () => openList(true));
+paintList();
   search.addEventListener('input', filter);
   search.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
   function setDebit(d) {
@@ -5299,6 +5322,30 @@ document.addEventListener('click', () => setTimeout(fitShell, 50));
     amt.value = sign.getAttribute('aria-pressed') === 'true' ? -v : v;
     setTimeout(() => { amt.value = ''; amt.min = '1'; setDebit(false); });
   }, true);
+})();
+</script>
+<style>
+#screen-ad-qcoins>.qct:not(.qct-open)>:not(.qct-head){display:none!important}
+#screen-ad-qcoins .qct-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+#screen-ad-qcoins .qct-head input.qct-sw{appearance:none;-webkit-appearance:none;flex:none;width:36px!important;height:20px!important;padding:0!important;border-radius:20px!important;background:#cbd5e1;border:0;position:relative;cursor:pointer}
+#screen-ad-qcoins .qct-head input.qct-sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+#screen-ad-qcoins .qct-head input.qct-sw:checked{background:#4338ca}
+#screen-ad-qcoins .qct-head input.qct-sw:checked::after{left:18px}
+</style>
+<script>
+/* QCoins कार्ड खोलने/बंद करने का टॉगल */
+(() => {
+  const screen = document.getElementById('screen-ad-qcoins');
+  const add = () => [...screen.children].forEach(card => {
+    if (card.classList.contains('qct')) return;
+    const title = card.firstElementChild, head = document.createElement('div'), sw = document.createElement('input');
+    head.className = 'qct-head'; sw.type = 'checkbox'; sw.className = 'qct-sw';
+    sw.setAttribute('aria-label', (card.querySelector('h3')?.textContent || 'कार्ड') + ' खोलें');
+    card.classList.add('qct'); card.prepend(head); head.append(title, sw);
+    sw.addEventListener('input', e => { e.stopPropagation(); card.classList.toggle('qct-open', sw.checked); });
+  });
+  new MutationObserver(add).observe(screen, { childList: true });
+  add();
 })();
 </script>
 </body>
