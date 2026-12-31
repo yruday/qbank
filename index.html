@@ -659,7 +659,7 @@ body.in-chat header{display:none!important}
 
         <div class="grid grid-cols-3 gap-2">
           <button type="button" data-go="screen-st-growth" class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex flex-col items-center justify-center text-center active:bg-slate-100">
-            <p class="text-[11px] font-semibold text-slate-500">कुल टेस्ट</p>
+            <p class="text-[11px] font-semibold text-slate-500">टेस्ट दिए</p>
             <p id="stKpiTests" class="text-xl font-extrabold text-slate-900 mt-0.5">0</p>
           </button>
           
@@ -1212,7 +1212,7 @@ body.in-chat header{display:none!important}
         <span>ग्रोथ</span>
       </button>
       <button type="button" data-go="screen-st-ranks" class="nav-item">
-        <span class="nav-pill"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-9a5 5 0 0010 0V5H7v7z"/></svg></span>
+        <span class="nav-pill"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4M7 4h10v7a5 5 0 01-10 0V4zM7 6H4v1a4 4 0 003.5 4M17 6h3v1a4 4 0 01-3.5 4"/></svg></span>
         <span>रैंक</span>
       </button>
       <button type="button" data-go="screen-st-chat" class="nav-item">
@@ -2642,7 +2642,7 @@ document.getElementById('stLiveSearch').classList.toggle('hidden', !liveTests.le
                 <p class="text-xs font-extrabold text-slate-900 truncate">${esc(t.title)}</p>
                 <p class="text-[10px] text-slate-500 font-semibold mt-0.5">${esc(t.subject === 'ALL' ? 'All Mix' : t.subject)} • ${Math.min(Number(t.qCount) || 10, state.questions.filter(q => (!q.level || Number(q.level) === level) && (t.subject === 'ALL' || String(q.subject).toLowerCase() === String(t.subject).toLowerCase())).length)} प्रश्न${t.durationMin ? ' • ' + Number(t.durationMin) + ' मिनट' : ''}</p>
               </div>
-              <span class="flex items-center gap-2 shrink-0"><span data-fav="${esc(t.id)}" role="button" aria-label="पसंदीदा" style="font-size:22px;color:#e11d48;padding:0 4px">${(currentStudent().favTests || []).includes(t.id) ? '♥' : '♡'}</span><span class="px-2.5 py-1 rounded-xl bg-rose-600 text-white text-[10.5px] font-extrabold">शुरू करें →</span></span>
+              <span class="flex items-center gap-2 shrink-0"><span data-fav="${esc(t.id)}" role="button" aria-label="पसंदीदा" style="font-size:22px;color:#e11d48;padding:0 4px">${(currentStudent().favTests || []).includes(t.id) ? '♥' : '♡'}</span><span class="px-2.5 py-1 rounded-xl bg-rose-600 text-white text-[10.5px] font-extrabold">शुरू करें</span></span>
             </button>
           `).join('');
           filterLiveTests();
@@ -2754,7 +2754,7 @@ document.getElementById('stLiveSearch').classList.toggle('hidden', !liveTests.le
                 <p class="text-xs font-extrabold text-slate-900 truncate">${esc(sub.label)}</p>
                 <p class="text-[10px] text-slate-500 font-semibold mt-0.5">${cnt} प्रश्न • लेवल ${st.activeLevel}</p>
               </div>
-              <span class="px-2.5 py-1 rounded-xl bg-indigo-700 text-white text-[10.5px] font-extrabold shrink-0">शुरू करें →</span>
+              <span class="px-2.5 py-1 rounded-xl bg-indigo-700 text-white text-[10.5px] font-extrabold shrink-0">शुरू करें</span>
             </button>
           `;
         }).join('');
@@ -4672,7 +4672,7 @@ renderExamHub = function () {
   };
   const renderSelf = () => {
     const list = currentStudent().selfTests || [];
-    document.getElementById('selfList').innerHTML = `<button type="button" data-new class="w-full py-2.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">➕ नया टेस्ट बनाएँ</button>` + (list.map(t => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><b>${esc(t.title)}</b><p class="text-slate-500">${t.qs.length} प्रश्न • ${new Date(t.ts).toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'))}</p></div><button type="button" data-self="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold shrink-0">टेस्ट दें</button><span data-fav="${esc(t.id)}" role="button" aria-label="पसंदीदा" style="font-size:22px;color:#e11d48">${(currentStudent().favTests || []).includes(t.id) ? '♥' : '♡'}</span></div>`).join('') || '<p class="text-xs text-slate-500 text-center py-2">अभी कोई टेस्ट सेव नहीं है।</p>');
+    document.getElementById('selfList').innerHTML = `<button type="button" data-new class="w-full py-2.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">नया टेस्ट बनाएँ</button>` + (list.map(t => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><b>${esc(t.title)}</b><p class="text-slate-500">${t.qs.length} प्रश्न • ${new Date(t.ts).toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'))}</p></div><span class="flex items-center gap-2 shrink-0"><span data-fav="${esc(t.id)}" role="button" aria-label="पसंदीदा" style="font-size:22px;color:#e11d48">${(currentStudent().favTests || []).includes(t.id) ? '♥' : '♡'}</span><button type="button" data-self="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold shrink-0">टेस्ट दें</button></span></div>`).join('') || '<p class="text-xs text-slate-500 text-center py-2">अभी कोई टेस्ट सेव नहीं है।</p>');
   };
   done.addEventListener('click', () => { tab = 'done'; paintTab(); });
   document.getElementById('selfList').addEventListener('click', e => {
@@ -5108,6 +5108,11 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
   $('screen-st-chat').insertAdjacentHTML('beforebegin', '<section id="screen-st-mine" class="screen"><b class="block text-sm mb-2">मेरे बनाए टेस्ट</b></section>');
   $('screen-st-mine').append($('selfList'));
   let hubTab = 'fav';
+  const favInfo = t => {
+    const n = t.qs ? t.qs.length : Math.min(t.qids?.length || Infinity, Number(t.qCount) || t.qids?.length || 10);
+    const sec = Number(t.min || t.durationMin) * 60 || Math.max(60, n * Number(state.testSettings?.secPerQuestion || 30));
+    return `${n} प्रश्न • ${Math.ceil(sec / 60)} मिनट`;
+  };
   const paintFav = () => {
     const st = state.session.role === 'student' ? currentStudent() : {};
     const favs = st.favTests || [];
@@ -5117,7 +5122,7 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
     $('doneList').style.display = fav ? 'none' : '';
     $('selfList').style.display = '';
     [[$('tabFav'), fav], [done, !fav]].forEach(([b, on]) => b.className = `py-2.5 rounded-lg text-xs font-extrabold ${on ? 'bg-indigo-700 text-white shadow-sm' : 'text-slate-600'}`);
-    $('favList').innerHTML = items.map(([t, a]) => `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2 text-xs"><b>${esc(t.title)}</b><span class="flex gap-2 items-center shrink-0"><span data-fav="${esc(t.id)}" role="button" aria-label="पसंदीदा" style="font-size:22px;color:#e11d48">♥</span><button type="button" ${a}="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold">टेस्ट दें</button></span></div>`).join('') || '<p class="text-xs text-center text-slate-500 py-4">किसी टेस्ट पर ♡ दबाएँ, वह यहाँ दिखेगा।</p>';
+    $('favList').innerHTML = items.map(([t, a]) => `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><b>${esc(t.title)}</b><p class="text-slate-500">${favInfo(t)}</p></div><span class="flex gap-2 items-center shrink-0"><span data-fav="${esc(t.id)}" role="button" aria-label="पसंदीदा" style="font-size:22px;color:#e11d48">♥</span><button type="button" ${a}="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold">टेस्ट दें</button></span></div>`).join('') || '<p class="text-xs text-center text-slate-500 py-4">किसी टेस्ट पर ♡ दबाएँ, वह यहाँ दिखेगा।</p>';
   };
   document.addEventListener('click', e => {
     const h = e.target.closest('[data-fav]');
@@ -5146,9 +5151,9 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
 
   const chat = nav.querySelector('[data-go="screen-st-chat"]'), screen = $('screen-st-chat');
   chat.id = 'chatHdr'; chat.setAttribute('aria-label', 'चैट'); $('headerCoinsBtn').after(chat);
-  screen.insertAdjacentHTML('afterbegin', `<div id="chatTop"><img src="${$('loginLogo').src}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover"><b style="flex:1;font-size:16px">Q BANK</b><button type="button" id="chatX" aria-label="बंद करें" style="font-size:24px;width:36px;height:36px">✕</button></div>`);
+  screen.insertAdjacentHTML('afterbegin', `<div id="chatTop"><img src="${$('loginLogo').src}" alt="" style="width:44px;height:44px;border-radius:0;object-fit:contain"><div style="flex:1"><b style="font-size:16px">Q BANK</b><p id="chatSeen" style="font-size:11px;font-weight:600;color:#64748b"></p></div><button type="button" id="chatX" aria-label="बंद करें" style="font-size:24px;width:36px;height:36px">✕</button></div>`);
   $('chatX').addEventListener('click', () => nav.querySelector('[data-go="screen-st-home"]').click());
-  new MutationObserver(() => document.body.classList.toggle('in-chat', screen.classList.contains('active'))).observe(screen, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { document.body.classList.toggle('in-chat', screen.classList.contains('active')); const t = state.adminSeen; $('chatSeen').textContent = !t ? '' : Date.now() - t < 240000 ? 'ऑनलाइन' : 'लास्ट सीन: ' + new Date(t).toLocaleString(document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }).observe(screen, { attributes: true, attributeFilter: ['class'] });
   $('studentLoginForm').addEventListener('submit', () => { try { sessionStorage.setItem('qb_fresh', '1'); } catch (e) {} }, true);
 })();
 })();
@@ -5452,5 +5457,15 @@ document.getElementById('stKpiEnroll').closest('button').addEventListener('click
   document.querySelector('#lbTabsBox [data-lb="all"]')?.click();
 }, 0));
 </script>
+<style>
+.app-main:has(#screen-st-home.active){padding-top:4px}
+#screen-st-home.active{gap:2px}
+#screen-st-home #stHi{margin-bottom:2px!important;line-height:1.3}
+#screen-st-home #stQuickStart,#screen-st-home #stMistakes{height:36px;font-size:12px;border-radius:8px}
+#screen-st-chat #chatTop{margin:0;border-radius:16px 16px 0 0}
+#screen-st-chat #chatBody:not(.hidden){border-radius:0 0 16px 16px;border-top:0;background:#efeae2}
+#coinsModal #qcBal{min-height:88px;padding:14px}
+#coinsModal #qcBal b{font-size:30px}
+</style>
 </body>
 </html>
