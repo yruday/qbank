@@ -358,6 +358,7 @@
 <style>
 #liveCard{position:fixed;inset:0;z-index:79;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.55)}
 </style>
+<style>#coinsLedgerBox{display:flex;flex-direction:column}#qcBal{order:-1}html[lang=en] #stHi span{display:none}</style>
 </head>
 <body>
   <div id="bootSplash">QBank</div>
@@ -1639,8 +1640,9 @@ function toast(msg, type = 'info') {
       function paintHeaderDp(st) {
         const btn = document.getElementById('headerProfileBtn');
         profIcon = profIcon || btn.innerHTML;
-        const html = st?.dp ? dpImg(st) : profIcon;
-        if (btn.dataset.dp !== (st?.dp || '')) { btn.dataset.dp = st?.dp || ''; btn.innerHTML = html; }
+        const first = Array.from((st?.name || '').trim())[0] || '';
+  const html = st?.dp ? dpImg(st) : first ? '<b style="font-size:16px">' + esc(first.toUpperCase()) + '</b>' : profIcon;
+        if (btn.dataset.dp !== (st?.dp || first)) { btn.dataset.dp = st?.dp || first; btn.innerHTML = html; }
       }
       function updateHeader() {
         paintHeaderDp(state.session.role === 'student' ? currentStudent() : null);
@@ -1661,6 +1663,10 @@ sub.classList.toggle('hidden', role !== 'admin');
 
         if (role === 'student') {
           const st = currentStudent();
+          let hi = document.getElementById('stHi');
+    if (!hi) { document.getElementById('screen-st-home').insertAdjacentHTML('afterbegin', '<p id="stHi" class="text-base font-extrabold text-slate-800 px-1"></p>'); hi = document.getElementById('stHi'); }
+    const greet = 'Welcome ' + esc(st.name || '') + '<span> जी</span>';
+    if (hi.dataset.v !== greet) { hi.dataset.v = greet; hi.innerHTML = greet; }
           sub.textContent = '';
           coinsVal.textContent = String(st.coins || 0);
           coinsBtn.classList.remove('hidden'); coinsBtn.classList.add('flex');
@@ -2256,7 +2262,7 @@ const st = currentStudent();
 if (!(st.adRewarded || []).includes(adView.adId)) {
 st.adRewarded = [...(st.adRewarded || []), adView.adId];
 st.coins = (st.coins || 0) + adView.reward;
-(st.ledger = st.ledger || []).unshift({ label: 'ऐड पूरा देखने का इनाम', amount: adView.reward, date: new Date().toLocaleDateString('hi-IN') });
+(st.ledger = st.ledger || []).unshift({ label: 'ऐड पूरा देखने का इनाम', amount: adView.reward, date: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')) });
 updateHeader(); toast(`🎁 ${adView.reward} QCoins मिले!`, 'ok');
 }
 }
@@ -2342,7 +2348,7 @@ if (!id) return;
 curAdId = id;
 openLiveAdModal(trigger);
 }
-const adWhen = ts => new Date(ts).toLocaleString('hi-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+const adWhen = ts => new Date(ts).toLocaleString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
       const currentViews = () => (state.adViews || []).filter(v => repSel === 'all' || v.adId === repSel);
       function renderAdReport() {
 renderAdPicker();
@@ -2634,7 +2640,7 @@ document.getElementById('stLiveSearch').classList.toggle('hidden', !liveTests.le
           if ((st.coins || 0) < lvl.cost || st.unlockedLevel >= lvl.id) return;
           st.coins -= lvl.cost;
           st.unlockedLevel = st.activeLevel = lvl.id;
-          st.ledger.unshift({ label: `लेवल ${lvl.id} अनलॉक`, amount: -lvl.cost, date: new Date().toLocaleDateString('hi-IN') });
+          st.ledger.unshift({ label: `लेवल ${lvl.id} अनलॉक`, amount: -lvl.cost, date: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')) });
           saveState(); updateHeader(); renderExamHub(); renderStHome(); toast(`${lvl.name} अनलॉक हो गया! 🎉`, 'ok');
         });
       }
@@ -2702,7 +2708,7 @@ document.getElementById('stLiveSearch').classList.toggle('hidden', !liveTests.le
         document.querySelectorAll('[data-view-cert]').forEach(btn => btn.addEventListener('click', () => {
           const id = Number(btn.dataset.viewCert);
           const lvl = levels.find(l => l.id === id);
-          const cert = st.levelCertificates?.[id] || { certId: `QB-L${id}-${String(st.roll || '101')}`, studentName: st.name, roll: st.roll || '101', levelId: id, levelName: lvl ? lvl.name : `लेवल ${id}`, scorePct: lvl ? lvl.passPct : 60, dateStr: new Date().toLocaleDateString('hi-IN') };
+          const cert = st.levelCertificates?.[id] || { certId: `QB-L${id}-${String(st.roll || '101')}`, studentName: st.name, roll: st.roll || '101', levelId: id, levelName: lvl ? lvl.name : `लेवल ${id}`, scorePct: lvl ? lvl.passPct : 60, dateStr: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')) };
           openCertificateModal(cert, false);
         }));
         document.querySelectorAll('[data-select-lvl]').forEach(btn => btn.addEventListener('click', () => {
@@ -2989,18 +2995,18 @@ st.todayCount += answered;
             certId: `QB-L${playedLvlId}-${Date.now().toString().slice(-6)}`,
             studentName: st.name, roll: st.roll || '101',
             levelId: playedLvlId, levelName: lvlObj.name, scorePct: pct,
-            dateStr: new Date().toLocaleDateString('hi-IN')
+            dateStr: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'))
           };
           st.levelCertificates[playedLvlId] = newlyIssuedCert;
         }
 
-        state.attempts.unshift({ roll: st.roll, student: st.name, subject: `${activeExam.subject} (L${playedLvlId})`, rawSubject: activeExam.subject, ctId: activeExam.ctId, correct, total, pct, ts: Date.now(), time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }), date: new Date().toLocaleDateString('hi-IN'),
+        state.attempts.unshift({ roll: st.roll, student: st.name, subject: `${activeExam.subject} (L${playedLvlId})`, rawSubject: activeExam.subject, ctId: activeExam.ctId, correct, total, pct, ts: Date.now(), time: new Date().toLocaleTimeString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { hour: '2-digit', minute: '2-digit' }), date: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')),
           review: details.map(d => ({ q: d.q.question, right: d.q.options[d.q.answer], mine: d.picked === undefined ? null : d.q.options[d.picked], ok: d.ok })) });
         // जगह बचाने के लिए हर छात्र के आखिरी 30 टेस्ट के ही उत्तर रखें
         state.attempts.filter(a => String(a.roll) === String(st.roll)).slice(30).forEach(a => { delete a.review; });
         if (earnedCoins > 0) {
           const testName = getAllSubjects().find(x => x.key === activeExam.subject)?.label || (activeExam.subject === 'All Mix' ? 'ऑल मिक्स टेस्ट' : activeExam.subject);
-          const reward = { label: testName, info: `लेवल ${playedLvlId} • ${correct}/${qs.length} सही`, amount: earnedCoins, ts: Date.now(), date: new Date().toLocaleDateString('hi-IN') };
+          const reward = { label: testName, info: `लेवल ${playedLvlId} • ${correct}/${qs.length} सही`, amount: earnedCoins, ts: Date.now(), date: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')) };
           // स्क्रैच कार्ड चालू हो तो कॉइन क्लेम करने पर ही जुड़ेंगे
           if (state.coinSettings?.scratchCardEnabled !== false) st.pending = reward;
           else { st.coins = (st.coins || 0) + earnedCoins; st.ledger.unshift(reward); }
@@ -3037,7 +3043,7 @@ st.todayCount += answered;
 const d = details[Number(btn.dataset.report)];
 const text = `⚠️ प्रश्न रिपोर्ट (${d.q.subject}, लेवल ${d.q.level || 'सभी'})\n${d.q.question}\nएप में सही उत्तर: ${d.q.options[d.q.answer]}`;
 if (!state.doubts.some(x => String(x.roll) === String(st.roll) && x.text === text)) {
-state.doubts.unshift({ id: `d_${Date.now()}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, text, reply: '', time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
+state.doubts.unshift({ id: `d_${Date.now()}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, text, reply: '', time: new Date().toLocaleTimeString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { hour: '2-digit', minute: '2-digit' }) });
 saveState();
 }
 btn.disabled = true; btn.textContent = '✓ रिपोर्ट भेज दी';
@@ -3142,7 +3148,7 @@ svgBox.style.cursor = 'pointer'; svgBox.title = 'टैप करके चा�
         document.getElementById('hubTabTests').parentElement.classList.replace('grid-cols-2', 'grid-cols-1');
         const box = document.createElement('div');
         box.id = 'coinsModal'; box.className = 'modal-backdrop'; box.setAttribute('role', 'dialog');
-        box.innerHTML = '<div class="w-full max-w-sm bg-white rounded-2xl p-3 shadow-2xl max-h-[80vh] overflow-y-auto"><div class="flex items-center justify-between mb-2"><h3 class="text-sm font-extrabold text-slate-900">🪙 QCoins खाता</h3><button type="button" data-close aria-label="बंद करें" class="w-8 h-8 text-lg text-slate-600">✕</button></div></div>';
+        box.innerHTML = '<div class="w-full max-w-sm bg-white rounded-2xl p-3 shadow-2xl overflow-y-auto" style="min-height:85vh;max-height:92vh"><div class="flex items-center justify-between mb-2"><h3 class="text-sm font-extrabold text-slate-900">🪙 QCoins खाता</h3><button type="button" data-close aria-label="बंद करें" class="w-8 h-8 text-lg text-slate-600">✕</button></div></div>';
         const ledger = document.getElementById('coinsLedgerBox');
         ledger.classList.remove('hidden'); box.firstChild.append(ledger);
         document.querySelector('.app-shell').append(box);
@@ -3207,7 +3213,7 @@ document.getElementById('stScholarshipDescRanks').textContent = state.scholarshi
         const st = currentStudent();
         document.getElementById('proCostLabel').textContent = String(state.coinSettings?.proBadgeCost ?? 50);
         document.getElementById('ledgerEntriesList').innerHTML = (st.ledger || []).length
-          ? st.ledger.map(l => `<div class="p-2 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-2 text-xs"><span class="min-w-0"><span class="block font-semibold text-slate-800">${esc(l.label)}</span><span class="block text-[10px] text-slate-500">${esc([l.info, l.ts ? new Date(l.ts).toLocaleString('hi-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) : l.date].filter(Boolean).join(' • '))}</span></span><span class="font-extrabold ${l.amount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${l.amount >= 0 ? '+' : ''}${l.amount}</span></div>`).join('')
+          ? st.ledger.map(l => `<div class="p-2 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-2 text-xs"><span class="min-w-0"><span class="block font-semibold text-slate-800">${esc(l.label)}</span><span class="block text-[10px] text-slate-500">${esc([l.info, l.ts ? new Date(l.ts).toLocaleString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) : l.date].filter(Boolean).join(' • '))}</span></span><span class="font-extrabold ${l.amount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${l.amount >= 0 ? '+' : ''}${l.amount}</span></div>`).join('')
           : '<p class="text-xs text-slate-400 text-center py-2">कोई लेन-देन नहीं।</p>';
       }
       document.getElementById('redeemProBtn').addEventListener('click', () => {
@@ -3216,7 +3222,7 @@ document.getElementById('stScholarshipDescRanks').textContent = state.scholarshi
         if (st.pro) { toast('आपके पास पहले से PRO Badge है!', 'info'); return; }
         if ((st.coins || 0) < cost) { toast(`PRO Badge के लिए ${cost} QCoins चाहिए`, 'err'); return; }
         st.coins -= cost; st.pro = true;
-        st.ledger.unshift({ label: 'PRO Badge रिडीम', amount: -cost, date: new Date().toLocaleDateString('hi-IN') });
+        st.ledger.unshift({ label: 'PRO Badge रिडीम', amount: -cost, date: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')) });
         saveState(); updateHeader(); renderStRanks(); toast('PRO Badge मिल गया! ★', 'ok');
       });
 
@@ -3301,7 +3307,7 @@ document.getElementById('stDoubtList').innerHTML = list.map(d => {
         e.preventDefault();
         const inp = document.getElementById('stDoubtInput');
         if (!inp.value.trim() || !chatCfg().enabled || !chatCfg()[activeChatTab]) return;
-        state.doubts.unshift({ id: `d_${Date.now()}`, roll: currentStudent().roll, student: currentStudent().name, visibility: activeChatTab, approved: !(activeChatTab === 'public' && chatCfg().approve), text: (askedQuestion?.roll === String(currentStudent().roll) ? `प्रश्न: ${askedQuestion.text}\n` : '') + inp.value.trim(), reply: '', time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
+        state.doubts.unshift({ id: `d_${Date.now()}`, roll: currentStudent().roll, student: currentStudent().name, visibility: activeChatTab, approved: !(activeChatTab === 'public' && chatCfg().approve), text: (askedQuestion?.roll === String(currentStudent().roll) ? `प्रश्न: ${askedQuestion.text}\n` : '') + inp.value.trim(), reply: '', time: new Date().toLocaleTimeString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { hour: '2-digit', minute: '2-digit' }) });
         askedQuestion = null; inp.value = ''; saveState(); renderStChat(); toast(activeChatTab === 'personal' ? 'पर्सनल मैसेज एडमिन को भेजा गया' : 'पब्लिक डाउट पोस्ट हुआ', 'ok');
       });
 
@@ -3685,7 +3691,7 @@ return c;
 e.preventDefault();
 const st = state.students.find(x => String(x.roll) === document.getElementById('adMsgTo').value), box = document.getElementById('adMsgText'), msg = box.value.trim();
 if (!st || !msg) return toast('छात्र चुनें और मैसेज लिखें', 'err');
-state.doubts.unshift({ id: `d_${Date.now()}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply: msg, time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
+state.doubts.unshift({ id: `d_${Date.now()}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply: msg, time: new Date().toLocaleTimeString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { hour: '2-digit', minute: '2-digit' }) });
 box.value = ''; adChatFilter = 'all'; saveState(); renderAdChat(); toast('मैसेज भेज दिया', 'ok');
 });
 function renderAdChat() {
@@ -3813,7 +3819,7 @@ renderCoinReport();
         const delta = Number(document.getElementById('qcAdjAmount').value || 0);
         if (st) {
           st.coins = Math.max(0, (st.coins || 0) + delta);
-          st.ledger.unshift({ label: document.getElementById('qcAdjReason').value.trim() || 'Admin Update', amount: delta, date: new Date().toLocaleDateString('hi-IN') });
+          st.ledger.unshift({ label: document.getElementById('qcAdjReason').value.trim() || 'Admin Update', amount: delta, date: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')) });
           saveState(); renderAdQCoins(); toast('कॉइन अपडेट हुए', 'ok');
         }
       });
@@ -4258,7 +4264,7 @@ if (signup) $id('stToggle').click();
 const me = !isAdmin && state.students.find(x => x.uid === user.uid);
 if (me && !me.welcomed) {
 me.welcomed = true;
-state.doubts.unshift({ id: `d_${Date.now()}`, roll: me.roll, student: me.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply: `प्रिय ${me.name} जी, आपका QBank प्लेटफॉर्म पर स्वागत है। टेस्ट दें, लेवल अनलॉक करें और आगे बढ़ें। ऐप से जुड़ी समस्या या सुझाव हमसे साझा करें। आपका दिन शुभ हो।`, time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
+state.doubts.unshift({ id: `d_${Date.now()}`, roll: me.roll, student: me.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply: `प्रिय ${me.name} जी, आपका QBank प्लेटफॉर्म पर स्वागत है। टेस्ट दें, लेवल अनलॉक करें और आगे बढ़ें। ऐप से जुड़ी समस्या या सुझाव हमसे साझा करें। आपका दिन शुभ हो।`, time: new Date().toLocaleTimeString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { hour: '2-digit', minute: '2-digit' }) });
 }
 saveState();
   showScreen(isAdmin ? 'screen-ad-dash' : 'screen-st-home');
@@ -4397,9 +4403,12 @@ $id('studentLoginForm').addEventListener('submit', e => submitLogin(e, 'stLoginE
 $id('adminLoginForm').addEventListener('submit', e => submitLogin(e, 'adEmail', 'adPass', 'adLoginErr'));
 // भाषा: इंटरफ़ेस के शब्द बदलते हैं; प्रश्न, सूचना और संदेश जैसे लिखे गए वैसे रहते हैं
 const EN = [["गलतियाँ देखें और सुधारें", "Review and fix your mistakes"], ["नया / लाइव टेस्ट बनाएँ", "Create new / live test"], ["अभी कोई गलती बाकी नहीं", "No mistakes left"], ["लाइव घोषणा / ऐड देखें", "See live announcement / ad"], ["ऐड कंटेंट व सेटिंग्स", "Ad content and settings"], ["ग्लोबल परीक्षा नियम", "Global exam rules"], ["परीक्षा सबमिट करें", "Submit exam"], ["नया प्रश्न जोड़ें", "Add new question"], ["ऐड पॉप-अप मैनेजर", "Ad popup manager"], ["सूचना पोस्ट करें", "Post a notice"], ["नेगेटिव मार्किंग", "Negative marking"], ["टेस्ट शुरू करें", "Start test"], ["शुरू (वैकल्पिक)", "Start (optional)"], ["पासवर्ड भूल गए?", "Forgot password?"], ["प्रोफ़ाइल बदलें", "Edit profile"], ["सहायता व सेटिंग", "Help and settings"], ["ऐप इंस्टॉल करें", "Install app"], ["लास्ट लॉगिन", "Last login"], ["लेवल प्रोग्रेशन", "Level progress"], ["एडवांस कंट्रोल", "Advanced controls"], ["विषय-वार टेस्ट", "Subject tests"], ["बंद (वैकल्पिक)", "End (optional)"], ["नया खाता बनाएँ", "Create account"], ["बैकअप और रीसेट", "Backup and reset"], ["भाषा: English", "Language: हिंदी"], ["स्टूडेंट चैट", "Student doubts"], ["व्यू रिपोर्ट", "View report"], ["टेस्ट इतिहास", "Test history"], ["टेस्ट का नाम", "Test name"], ["छात्र संख्या", "Students"], ["मेरे रिज़ल्ट", "My results"], ["ऐप शेयर करें", "Share app"], ["आज का लक्ष्य", "Today’s goal"], ["प्रश्न बैंक", "Question bank"], ["यह ऐड हटाएँ", "Delete this ad"], ["टेस्ट खोजें", "Search tests"], ["टेस्ट बनाएँ", "Create test"], ["लॉगिन", "Student login"], ["QCoins खाता", "QCoins ledger"], ["ताज़ा सूचना", "Latest notice"], ["उत्तर हटाएं", "Clear answer"], ["छात्र सूची", "Student list"], ["चैट सेटिंग", "Chat settings"], ["डाउट पूछें", "Ask a doubt"], ["टेस्ट सूची", "Test list"], ["सारे टेस्ट", "All tests"], ["लाइव टेस्ट", "Live test"], ["विषय टेस्ट", "Subject tests"], ["कुल प्रश्न", "Total questions"], ["लॉगिन करें", "Log in"], ["सर्टिफिकेट", "Certificate"], ["पहला लॉगिन", "First login"], ["विषय खोजें", "Search subjects"], ["ऐड सेटिंग", "Ad settings"], ["नया टेस्ट", "New test"], ["कुल टेस्ट", "Total tests"], ["औसत स्कोर", "Average score"], ["शुरू करें", "Start"], ["रद्द करें", "Cancel"], ["साफ़ करें", "Clear"], ["मेरा खाता", "My account"], ["सही उत्तर", "Correct answer"], ["लीडरबोर्ड", "Leaderboard"], ["डैशबोर्ड", "Dashboard"], ["डाउट चैट", "Doubt chat"], ["सेटिंग्स", "Settings"], ["नेविगेशन", "Navigation"], ["बंद करें", "Close"], ["सेव करें", "Save"], ["पूरा नाम", "Full name"], ["पासवर्ड", "Password"], ["नया ऐड", "New ad"], ["सेटिंग", "Settings"], ["प्रश्न", "Questions"], ["ऑनलाइन", "Online"], ["लॉगआउट", "Logout"], ["क्लियर", "cleared"], ["परिणाम", "Result"], ["पब्लिक", "Public"], ["पर्सनल", "Personal"], ["शीर्षक", "Title"], ["छात्र", "Students"], ["टेस्ट", "Test"], ["ग्रोथ", "Growth"], ["होल्ड", "Hold"], ["हटाएँ", "Delete"], ["हटाएं", "Delete"], ["आवाज़", "Sound"], ["देखें", "View"], ["पिछला", "Previous"], ["रैंक", "Rank"], ["चालू", "On"], ["ईमेल", "Email"], ["लेवल", "Level"], ["विषय", "Subject"], ["मिनट", "min"], ["अगला", "Next"], ["चैट", "Chat"], ["होम", "Home"], ["बंद", "Off"], ["मदद", "Help"], ["दिन", "days"], ["सभी", "All"], ["ऐड", "Ad"], ["ऐप", "App"]];
-const NO_TR = '#examQText,#examOptionsBox,#stNoticesList,#stLatestNotice,#stDoubtList,#adDoubtsList,#adQListBox,#resAnswerKey,#adModalTitle,#adModalText,script,style,textarea';
+EN.push(...[["पहला लॉगिन","First login"],["कुल टेस्ट","Total tests"],["औसत स्कोर","Average score"],["सेव करें","Save"],["मेरा खाता","My account"],["प्रोफ़ाइल बदलें","Edit profile"],["मेरे रिज़ल्ट","My results"],["सर्टिफिकेट","Certificates"],["QCoins खाता","QCoins account"],["सहायता व सेटिंग","Help & settings"],["डाउट पूछें","Ask a doubt"],["आवाज़: चालू","Sound: On"],["आवाज़: बंद","Sound: Off"],["फ़ोटो: पब्लिक","Photo: Public"],["मदद","Help"],["ऐप शेयर करें","Share app"],["ऐप इंस्टॉल करें","Install app"],["लॉगआउट","Logout"],["छोड़ें (कॉइन नहीं मिलेंगे)","Skip (no coins)"],["कूपन स्क्रेच करके रिवार्ड प्राप्त करें","Scratch the coupon to get a reward"],["पहले कार्ड स्क्रेच करें","Scratch the card first"],["आज का लक्ष्य:","Today’s goal:"],["दिन","days"],["टेस्ट शुरू करें","Start test"],["अभी कोई गलती बाकी नहीं","No mistakes left"],["ताज़ा सूचना","Latest notice"],["लाइव घोषणा / ऐड देखें","See live announcement / ad"],["देखें","View"],["प्रगति","Progress"],["क्लियर करने के लिए 50% या उससे अधिक स्कोर करें।",": score 50% or more to clear it."],["लाइव टेस्ट","Live tests"],["रविवार महा-लाइव मॉक टेस्ट","Sunday mega live mock test"],["प्रश्न","questions"],["मिनट","minutes"],["शुरू करें","Start"],["कोई टेस्ट नहीं मिला।","No tests found."],["टेस्ट खोजें...","Search tests..."],["दिए गए टेस्ट","Tests taken"],["अपना टेस्ट बनाएँ","Create your test"],["नया टेस्ट बनाएँ","Create new test"],["सामान्य ज्ञान / GK","General Knowledge"],["विज्ञान / Science","Science"],["गणित / Maths","Maths"],["हिंदी / Hindi","Hindi"],["अंग्रेज़ी / English","English"],["कंप्यूटर / Computer","Computer"],["इतिहास / History","History"],["भूगोल / Geography","Geography"],["रीजनिंग / Reasoning","Reasoning"],["समसामयिकी / Current Affairs","Current Affairs"],["कोई विषय नहीं मिला।","No subject found."],["अभी कोई टेस्ट नहीं दिया। होम से लाइव टेस्ट दें।","No tests taken yet. Take a live test from Home."],["अभी कोई टेस्ट सेव नहीं है।","No saved tests yet."],["प्रतिशत:","Percentage:"],["सटीकता:","Accuracy:"],["अर्जित:","Earned:"],["उत्तर कुंजी और व्याख्या","Answer key and explanation"],["स्कोर ग्रोथ चार्ट (Growth)","Score growth chart"],["इस अवधि में कोई टेस्ट नहीं।","No tests in this period."],["सुधार देखने के लिए कम से कम 2 टेस्ट दें।","Take at least 2 tests to see improvement."],["विषय-वार प्रदर्शन","Subject-wise performance"],["डेटा उपलब्ध नहीं।","No data available."],["अभी कोई टेस्ट नहीं दिया गया है।","No test taken yet."],["लेवल 10 स्कॉलरशिप (Top 3)","Level 10 scholarship (Top 3)"],["लेवल 10 क्लियर करने वाले टॉप 3 छात्रों को विशेष स्कॉलरशिप व प्रमाण पत्र प्रदान किया जाएगा।","The top 3 students who clear Level 10 get a special scholarship and certificate."],["अभी कोई छात्र लेवल 10 पर नहीं पहुँचा है।","No student has reached Level 10 yet."],["इस सप्ताह","This week"],["ऑल टाइम","All time"],["औसत","Average"],["सक्रिय","Active"],["क्लियर नहीं","Not cleared"],["क्लियर","cleared"],["पास करें",": pass it"],["पास","Pass"],["ग्रैंड मास्टर","Grand Master"],["मास्टर","Master"],["विशेषज्ञ","Expert"],["प्रवीण","Proficient"],["उन्नत","Advanced"],["कुशल","Skilled"],["प्रगतिशील","Progressive"],["मध्यम","Medium"],["आधारभूत","Foundation"],["प्रारंभिक","Beginner"],["लेवल","Level"],["सूचना बोर्ड (Notices)","Notice board"],["चैट अभी बंद है।","Chat is off right now."],["यह चैट केवल आपके और एडमिन के बीच निजी है।","This chat is private between you and the admin."],["आज","Today"],["अपना सवाल लिखें...","Type your question..."],["रिडीम करें","Redeem"],["लागत:","Cost:"],["QCoins से अगला लेवल अनलॉक होता है और PRO बैज मिलता है।","QCoins unlock the next level and get you the PRO badge."],["QCoins बैलेंस","QCoins balance"],["क्रेडिट","Credit"],["डेबिट","Debit"],["सभी","All"],["कोई लेन-देन नहीं।","No transactions."],["हाँ, आगे बढ़ें","Yes, continue"],["रद्द करें","Cancel"],["सुधार के विषय","Weak topics"],["सही उत्तर:","Correct answer:"],["इस पर डाउट पूछें","Ask a doubt on this"],["प्रश्न गलत है","Question is wrong"],["होम","Home"],["टेस्ट","Test"],["ग्रोथ","Growth"],["रैंक","Rank"],["चैट","Chat"],["विषय / टॉपिक लिखें","Enter subject / topic"],["कठिनाई","Difficulty"],["सरल","Easy"],["कठिन","Hard"],["भाषा","Language"],["समय","Time"],["प्रश्न तैयार करें","Prepare questions"],["कुल प्रश्न","Total questions"],["छात्र संख्या","Students"],["सुविधा चालू (ON)","Feature enabled (ON)"],["खुद के टेस्ट पर QCoins दें","Give QCoins for own tests"],["खुद के टेस्ट से लेवल पास हो (कम से कम 10 प्रश्न)","Own tests can clear a level (at least 10 questions)"],["कितने प्रश्न बनें (1-30)","Number of questions (1-30)"],["किस लेवल के प्रश्न बनें","Question level"],["छात्र के सक्रिय लेवल के","Student’s active level"],["छात्र चुने: सरल/मध्यम/कठिन/सभी","Student picks: Easy/Medium/Hard/All"],["छात्र को क्या-क्या दिखे:","What the student sees:"],["मैं यह समझता हूँ, key साझा करें","I understand, share the key"],["खाता बनाएँ","Create account"],["पासवर्ड (कम से कम","Password (at least"],["अक्षर)","characters)"],["सूचना पोस्ट करें","Post a notice"],["एडमिन पासवर्ड बदलें","Change admin password"],["ऐप अपडेट मोड","App update mode"],["1st टेस्ट बिल्कुल मुफ़्त है! हर सही उत्तर पर QCoins जीतें और 10 लेवल पार करें।","Your 1st test is free! Win QCoins for every correct answer and clear 10 levels."],["आपने 10 में से","Out of 10, answered:"],["प्रश्नों के उत्तर दिए हैं।","questions."]]);
+EN.sort((a, b) => b[0].length - a[0].length);
+const NO_TR = '#stHi,#examQText,#examOptionsBox,#stNoticesList,#stLatestNotice,#stDoubtList,#adDoubtsList,#adQListBox,#resAnswerKey,#adModalTitle,#adModalText,script,style,textarea';
 let lang = 'hi';
 try { lang = localStorage.getItem('qbank_lang') || 'hi'; } catch (e) {}
+document.documentElement.lang = lang;
 const seenText = new WeakMap();
 function tr(node, key, value, write) {
 const all = seenText.get(node) || {};
@@ -4502,7 +4511,7 @@ document.getElementById('waAttach').addEventListener('click', () => {
   if (!chatCfg().enabled || !chatCfg()[activeChatTab]) return;
   if (!waCfg().photo && !waCfg().pdf) return toast('फ़ाइल भेजना बंद है', 'info');
   const st = currentStudent(), tab = activeChatTab;
-  pickFile(st.roll, file => { state.doubts.unshift({ id: `d_${Date.now()}`, roll: st.roll, student: st.name, visibility: tab, approved: !(tab === 'public' && chatCfg().approve), text: '', file, time: new Date().toLocaleString('hi-IN'), ts: Date.now() }); saveState(); renderStChat(); });
+  pickFile(st.roll, file => { state.doubts.unshift({ id: `d_${Date.now()}`, roll: st.roll, student: st.name, visibility: tab, approved: !(tab === 'public' && chatCfg().approve), text: '', file, time: new Date().toLocaleString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')), ts: Date.now() }); saveState(); renderStChat(); });
 });
 const baseAdChat = renderAdChat;
 let openRoll = '', replyTo = '', replyQuote = '';
@@ -4512,7 +4521,7 @@ function adminSend(extra) {
   const mine = state.doubts.filter(d => String(d.roll) === openRoll), target = mine.find(d => d.id === replyTo);
   // जवाब दिए गए मैसेज को (या सारे बाकी मैसेज को) पूरा मानें
   (target ? [target] : mine.filter(isPending)).forEach(d => { d.answered = true; });
-  state.doubts.unshift({ id: `d_${Date.now()}`, roll: st.roll, student: st.name, visibility: target?.visibility || 'personal', approved: true, fromAdmin: true, text: '', reply: '', re: target ? replyQuote : '', time: new Date().toLocaleString('hi-IN'), ...extra });
+  state.doubts.unshift({ id: `d_${Date.now()}`, roll: st.roll, student: st.name, visibility: target?.visibility || 'personal', approved: true, fromAdmin: true, text: '', reply: '', re: target ? replyQuote : '', time: new Date().toLocaleString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')), ...extra });
   replyTo = ''; saveState(); renderAdChat();
 }
 renderAdChat = function () {
@@ -4532,7 +4541,7 @@ renderAdChat = function () {
     }).sort((x, y) => (y.n > 0) - (x.n > 0) || y.t - x.t);
     box.innerHTML = rows.map(({ st, last, t, n }) => {
       const online = Date.now() - Math.max(st.lastSeen || 0, st.lastActive || 0) < 300000;
-      return `<button type="button" data-open="${esc(st.roll)}" class="w-full flex items-center gap-2 p-2.5 text-left bg-white border-b border-slate-200">${who(st)}<span class="flex-1 min-w-0 truncate text-xs text-slate-500">${last ? esc(last.reply || last.text || '📎 फ़ाइल') : ''}</span>${n ? `<b class="px-2 rounded-full bg-emerald-600 text-white text-[11px]">${n}</b>` : ''}<small class="shrink-0 text-[10px] text-slate-500">${online ? '🟢' : t ? esc(dayLabel(t) === 'आज' ? new Date(t).toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) : dayLabel(t)) : ''}</small></button>`;
+      return `<button type="button" data-open="${esc(st.roll)}" class="w-full flex items-center gap-2 p-2.5 text-left bg-white border-b border-slate-200">${who(st)}<span class="flex-1 min-w-0 truncate text-xs text-slate-500">${last ? esc(last.reply || last.text || '📎 फ़ाइल') : ''}</span>${n ? `<b class="px-2 rounded-full bg-emerald-600 text-white text-[11px]">${n}</b>` : ''}<small class="shrink-0 text-[10px] text-slate-500">${online ? '🟢' : t ? esc(dayLabel(t) === 'आज' ? new Date(t).toLocaleTimeString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { hour: '2-digit', minute: '2-digit' }) : dayLabel(t)) : ''}</small></button>`;
     }).join('') || '<p class="text-xs text-center py-6">अभी कोई छात्र नहीं है।</p>';
     return;
   }
@@ -4636,7 +4645,7 @@ renderExamHub = function () {
   };
   const renderSelf = () => {
     const list = currentStudent().selfTests || [];
-    document.getElementById('selfList').innerHTML = `<button type="button" data-new class="w-full py-2.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">➕ नया टेस्ट बनाएँ</button>` + (list.map(t => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><b>${esc(t.title)}</b><p class="text-slate-500">${t.qs.length} प्रश्न • ${new Date(t.ts).toLocaleDateString('hi-IN')}</p></div><button type="button" data-self="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold shrink-0">टेस्ट दें</button></div>`).join('') || '<p class="text-xs text-slate-500 text-center py-2">अभी कोई टेस्ट सेव नहीं है।</p>');
+    document.getElementById('selfList').innerHTML = `<button type="button" data-new class="w-full py-2.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">➕ नया टेस्ट बनाएँ</button>` + (list.map(t => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><b>${esc(t.title)}</b><p class="text-slate-500">${t.qs.length} प्रश्न • ${new Date(t.ts).toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'))}</p></div><button type="button" data-self="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold shrink-0">टेस्ट दें</button></div>`).join('') || '<p class="text-xs text-slate-500 text-center py-2">अभी कोई टेस्ट सेव नहीं है।</p>');
   };
   done.addEventListener('click', () => { tab = 'done'; paintTab(); });
   document.getElementById('selfList').addEventListener('click', e => {
@@ -4664,7 +4673,7 @@ renderExamHub = function () {
   const pop = document.createElement('div');
   pop.className = 'modal-backdrop'; pop.id = 'selfModal';
   const select = (id, list) => `<select id="${id}" class="${field}">${list.map(v => `<option>${v}</option>`).join('')}</select>`;
-  pop.innerHTML = `<div class="bg-white rounded-2xl p-3 space-y-2" style="width:min(320px,92vw);max-height:88vh;overflow-y:auto"><div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">✨ अपना टेस्ट बनाएँ</h3><button type="button" data-x aria-label="बंद करें" style="width:32px;height:32px;font-size:22px;line-height:1">×</button></div><input id="sfTopic" class="${field}" placeholder="विषय / टॉपिक लिखें"><label data-o="lang" class="block text-xs">भाषा${select('sfLang', ['हिन्दी', 'English'])}</label><label data-o="time" class="block text-xs">समय (मिनट)<input id="sfTime" type="number" min="1" max="60" value="10" class="${field}"></label><button type="button" id="sfGo" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">प्रश्न तैयार करें</button><p id="sfMsg" class="text-xs font-bold text-center text-emerald-700"></p><button type="button" id="sfSave" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold" style="display:none">💾 टेस्ट सेव करें</button></div>`;
+  pop.innerHTML = `<div class="bg-white rounded-2xl p-3 space-y-2" style="width:min(320px,92vw);max-height:88vh;overflow-y:auto"><div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">✨ अपना टेस्ट बनाएँ</h3><button type="button" data-x aria-label="बंद करें" style="width:32px;height:32px;font-size:22px;line-height:1">×</button></div><input id="sfTopic" class="${field}" placeholder="विषय / टॉपिक लिखें"><label data-o="lang" class="block text-xs">भाषा${select('sfLang', ['हिन्दी', 'English'])}</label><label data-diff class="block text-xs">कठिनाई<select id="sfDiff" class="${field}"><option value="all">सभी</option><option value="easy">सरल</option><option value="medium">मध्यम</option><option value="hard">कठिन</option></select></label><label data-o="time" class="block text-xs">समय (मिनट)<input id="sfTime" type="number" min="1" max="60" value="10" class="${field}"></label><button type="button" id="sfGo" class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">प्रश्न तैयार करें</button><p id="sfMsg" class="text-xs font-bold text-center text-emerald-700"></p><button type="button" id="sfSave" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold" style="display:none">💾 टेस्ट सेव करें</button></div>`;
   document.querySelector('.app-shell').append(pop);
   const el = id => document.getElementById(id);
   pop.addEventListener('click', e => { if (e.target === pop || e.target.closest('[data-x]')) pop.classList.remove('open'); });
@@ -4675,6 +4684,7 @@ renderExamHub = function () {
     if (!state.selfTest?.on) return toast('यह सुविधा एडमिन ने अभी चालू नहीं की है', 'info');
     OPTS.forEach(([k]) => pop.querySelector(`[data-o="${k}"]`).style.display = state.selfTest?.[k] ? '' : 'none');
     reset(); el('sfTopic').value = '';
+    pop.querySelector('[data-diff]').style.display = Number(state.selfTest.qlevel) === -1 ? '' : 'none';
     pop.classList.add('open');
   }
   el('sfGo').addEventListener('click', async () => {
@@ -4682,10 +4692,12 @@ renderExamHub = function () {
     if (!topic) return toast('टॉपिक लिखें', 'warn');
     if (!c.on || !c.key) return toast('यह सुविधा अभी चालू नहीं है, एडमिन से कहें', 'warn');
     const n = Math.min(30, Math.max(1, Number(c.count) || 10));
-    const lvl = Number(c.qlevel) || currentStudent().activeLevel || 1;
+    const pick = Number(c.qlevel) === -1;
+    const lvl = pick ? 0 : Number(c.qlevel) || currentStudent().activeLevel || 1;
+    const hard = pick ? { easy: 'easy', medium: 'medium', hard: 'hard', all: 'a mix of easy, medium and hard' }[el('sfDiff').value] : `level ${lvl} of 10 (1 is easiest, 10 is hardest)`;
     go.disabled = true; go.textContent = '⏳ प्रश्न बन रहे हैं...';
     try {
-      const prompt = `Write ${n} multiple choice exam questions on "${topic}". Difficulty: level ${lvl} of 10 (1 is easiest, 10 is hardest). Language: ${el('sfLang').value}. Return only a JSON array of {"question":string,"options":[4 strings],"answer":index 0-3}.`;
+      const prompt = `Write ${n} multiple choice exam questions on "${topic}". Difficulty: ${hard}. Language: ${el('sfLang').value}. Return only a JSON array of {"question":string,"options":[4 strings],"answer":index 0-3}.`;
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
       if (!res.ok) throw new Error(res.status);
       const text = (await res.json()).candidates[0].content.parts.map(p => p.text || '').join('');
@@ -4714,7 +4726,7 @@ renderExamHub = function () {
   const show = () => {
     el('sfList').querySelector('div').innerHTML = all().map(({ s, t }) => {
       const live = state.customTests.some(x => x.id === `ct_${t.id}`);
-      return `<details class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"><summary class="cursor-pointer"><b>${esc(s.name)}</b> • ${esc(t.title)} • ${t.qs.length} प्रश्न • ${new Date(t.ts).toLocaleDateString('hi-IN')}</summary>${t.qs.map((q, i) => `<p class="mt-1">${i + 1}. ${esc(q.question)}<br><span class="text-emerald-700">✓ ${esc(q.options[q.answer])}</span></p>`).join('')}<button type="button" data-live="${esc(t.id)}" ${live ? 'disabled' : ''} class="w-full mt-2 py-1.5 rounded-lg ${live ? 'bg-slate-200' : 'bg-emerald-600 text-white'} font-extrabold">${live ? '✓ जोड़ा जा चुका है' : 'सबके लिए लाइव करें'}</button></details>`;
+      return `<details class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"><summary class="cursor-pointer"><b>${esc(s.name)}</b> • ${esc(t.title)} • ${t.qs.length} प्रश्न • ${new Date(t.ts).toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'))}</summary>${t.qs.map((q, i) => `<p class="mt-1">${i + 1}. ${esc(q.question)}<br><span class="text-emerald-700">✓ ${esc(q.options[q.answer])}</span></p>`).join('')}<button type="button" data-live="${esc(t.id)}" ${live ? 'disabled' : ''} class="w-full mt-2 py-1.5 rounded-lg ${live ? 'bg-slate-200' : 'bg-emerald-600 text-white'} font-extrabold">${live ? '✓ जोड़ा जा चुका है' : 'सबके लिए लाइव करें'}</button></details>`;
     }).join('') || '<p class="text-xs text-slate-500">अभी किसी ने टेस्ट नहीं बनाया।</p>';
   };
   new MutationObserver(show).observe(el('screen-ad-tests'), { attributes: true, attributeFilter: ['class'] });
@@ -4731,8 +4743,8 @@ renderExamHub = function () {
   });
 
   // एडमिन सेटिंग
-  const check = (k, t) => `<label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" data-sf="${k}">${t}</label>`;
-  el('screen-ad-settings').insertAdjacentHTML('afterbegin', `<form id="sfAdmin" class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-1.5"><h3 class="text-sm font-extrabold">✨ अपना टेस्ट बनाएँ (छात्र)</h3>${check('on', 'सुविधा चालू (ON)')}${check('coins', 'खुद के टेस्ट पर QCoins दें')}${check('level', 'खुद के टेस्ट से लेवल पास हो (कम से कम 10 प्रश्न)')}<label class="block text-xs font-bold">कितने प्रश्न बनें (1-30)<input type="number" min="1" max="30" data-sfn="count" value="10" class="${field}"></label><label class="block text-xs font-bold">किस लेवल के प्रश्न बनें<select data-sfn="qlevel" class="${field}"><option value="0">छात्र के सक्रिय लेवल के</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option value="${n}">लेवल ${n}</option>`).join('')}</select></label><p class="text-[11px]">छात्र को क्या-क्या दिखे:</p>${OPTS.map(([k, t]) => check(k, t)).join('')}<p class="text-[11px] text-rose-700">⚠️ चालू करने पर आपकी Gemini API key छात्रों के फ़ोन तक जाती है और कोई जानकार उसे निकाल सकता है।</p>${check('ok', 'मैं यह समझता हूँ, key साझा करें')}<button class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">सेव करें</button></form>`);
+  const check = (k, t) => `<label class="flex items-center justify-between gap-3 text-xs font-bold" style="flex-direction:row-reverse"><input type="checkbox" data-sf="${k}">${t}</label>`;
+  el('screen-ad-settings').insertAdjacentHTML('afterbegin', `<form id="sfAdmin" class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-1.5"><h3 class="text-sm font-extrabold">✨ अपना टेस्ट बनाएँ (छात्र)</h3>${check('on', 'सुविधा चालू (ON)')}${check('coins', 'खुद के टेस्ट पर QCoins दें')}${check('level', 'खुद के टेस्ट से लेवल पास हो (कम से कम 10 प्रश्न)')}<label class="block text-xs font-bold">कितने प्रश्न बनें (1-30)<input type="number" min="1" max="30" data-sfn="count" value="10" class="${field}"></label><label class="block text-xs font-bold">किस लेवल के प्रश्न बनें<select data-sfn="qlevel" class="${field}"><option value="0">छात्र के सक्रिय लेवल के</option><option value="-1">छात्र चुने: सरल/मध्यम/कठिन/सभी</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option value="${n}">लेवल ${n}</option>`).join('')}</select></label><p class="text-[11px]">छात्र को क्या-क्या दिखे:</p>${OPTS.map(([k, t]) => check(k, t)).join('')}<p class="text-[11px] text-rose-700">⚠️ चालू करने पर आपकी Gemini API key छात्रों के फ़ोन तक जाती है और कोई जानकार उसे निकाल सकता है।</p>${check('ok', 'मैं यह समझता हूँ, key साझा करें')}<button class="w-full py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">सेव करें</button></form>`);
   const form = el('sfAdmin'), boxes = [...form.querySelectorAll('[data-sf]')];
   let dirty = false;
   const nums = [...form.querySelectorAll('[data-sfn]')];
@@ -4828,7 +4840,7 @@ function beat() {
 setInterval(beat, 15000);
 // लौटने पर थोड़ा रुकें, ताकि पहले सर्वर का ताज़ा डेटा आ जाए
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(beat, 5000); });
-const lastSeenLabel = x => { const st = { lastSeen: Math.max(x.lastSeen || 0, x.lastActive || 0) }; return !st.lastSeen ? 'लास्ट सीन उपलब्ध नहीं' : Date.now() - st.lastSeen < 240000 ? '🟢 ऑनलाइन' : 'लास्ट सीन: ' + new Date(st.lastSeen).toLocaleString('hi-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+const lastSeenLabel = x => { const st = { lastSeen: Math.max(x.lastSeen || 0, x.lastActive || 0) }; return !st.lastSeen ? 'लास्ट सीन उपलब्ध नहीं' : Date.now() - st.lastSeen < 240000 ? '🟢 ऑनलाइन' : 'लास्ट सीन: ' + new Date(st.lastSeen).toLocaleString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 const chatBeforeSeen = renderAdChat;
 renderAdChat = function () {
   chatBeforeSeen();
@@ -4888,7 +4900,7 @@ function swipeReply(w, admin) {
 // तारीख़ की पट्टी, होल्ड आइकन, सर्च बार, टाइप करते समय चैट ऊपर
 function dayLabel(ts) {
   const d = new Date(ts), diff = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 86400000);
-  return diff === 0 ? 'आज' : diff === 1 ? 'कल' : d.toLocaleDateString('hi-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return diff === 0 ? 'आज' : diff === 1 ? 'कल' : d.toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { day: 'numeric', month: 'short', year: 'numeric' });
 }
 function addDays(box) {
   if (!box) return;
@@ -4953,7 +4965,7 @@ function studentExtras() {
     const amount = times * c.reward;
     st.refUsed = used + times * c.need;
     st.coins = (st.coins || 0) + amount;
-    (st.ledger = st.ledger || []).unshift({ label: 'दोस्तों को जोड़ने का इनाम', amount, ts: Date.now(), date: new Date().toLocaleDateString('hi-IN') });
+    (st.ledger = st.ledger || []).unshift({ label: 'दोस्तों को जोड़ने का इनाम', amount, ts: Date.now(), date: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')) });
     toast(`+${amount} QCoins शेयर इनाम मिला!`, 'ok'); changed = true;
   }
   if (changed) saveState();
@@ -5066,7 +5078,7 @@ const make = (css, html = '') => { const d = document.createElement('div'); d.st
 const block = make('position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#1e1b4b;color:#fff',
   '<div style="font-size:52px">🛠️</div><p id="mtMsg" style="font-weight:800;font-size:16px;max-width:320px;line-height:1.6;white-space:pre-line"></p><p id="mtTime" style="font-weight:700;color:#fde68a"></p><button type="button" id="mtRetry" style="padding:10px 22px;border-radius:12px;background:#fff;color:#1e1b4b;font-weight:800">पुनः प्रयास करें</button>');
 const bar = make('position:fixed;left:8px;right:8px;bottom:78px;z-index:9001;display:none;margin:auto;max-width:400px;padding:9px 12px;border-radius:12px;font:700 12px/1.5 sans-serif;text-align:center;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)');
-const fmt = t => new Date(t).toLocaleString('hi-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fmt = t => new Date(t).toLocaleString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function paint() {
   const screen = document.querySelector('.screen.active')?.id || '';
   const now = Date.now(), over = cfg.to && now >= cfg.to;
@@ -5347,6 +5359,12 @@ paintList();
   new MutationObserver(add).observe(screen, { childList: true });
   add();
 })();
+</script>
+<script>
+document.getElementById('stKpiEnroll').closest('button').addEventListener('click', () => setTimeout(() => {
+  document.getElementById('rankTabBoardBtn').click();
+  document.querySelector('#lbTabsBox [data-lb="all"]')?.click();
+}, 0));
 </script>
 </body>
 </html>
