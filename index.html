@@ -969,7 +969,7 @@ body.in-chat header{display:none!important}
           <h3 class="text-sm font-extrabold text-slate-900 mb-2.5">👥 छात्र सूची <span id="adStCount" class="text-[11px] font-bold text-slate-500"></span></h3>
           <div class="flex gap-2 mb-2.5">
             <input id="adStSearch" type="search" placeholder="नाम खोजें" aria-label="छात्र खोजें" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-            <select id="adStFilter" aria-label="छात्र फ़िल्टर" class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"><option value="all">सभी</option><option value="blocked">ब्लॉक</option><option value="pro">PRO</option><option value="online">🟢 ऑनलाइन</option></select>
+            <select id="adStFilter" aria-label="छात्र फ़िल्टर" class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"><option value="all">सभी</option><option value="blocked">ब्लॉक</option><option value="pro">PRO</option><option value="online">🟢 ऑनलाइन</option></select><select id="adStSort" aria-label="क्रम" class="px-1 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" style="width:92px"><option value="az">⇅ A–Z</option><option value="new">नए</option><option value="date">लॉगिन तारीख</option><option value="online">ऑनलाइन</option><option value="rank">रैंक</option></select>
           </div>
           <div id="adStudentsList" class="space-y-1.5"></div>
           <button type="button" id="adStMore" class="hidden w-full mt-2.5 py-2.5 rounded-xl bg-indigo-50 text-indigo-800 text-xs font-extrabold">और दिखाएँ</button>
@@ -2244,6 +2244,23 @@ function adCfg() {
         const now = Date.now();
         return cfg.enabled && !!cfg.title && (!cfg.start || now >= new Date(cfg.start).getTime()) && (!cfg.end || now <= new Date(cfg.end).getTime());
       }
+      const adVideos = {};
+      async function uploadAdVideo(file) {
+        if (!db) { await adStore('readwrite', file); return {}; }
+        const url = await new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(file); });
+        const videoId = String(Date.now()), videoParts = Math.ceil(url.length / 900000);
+        for (let i = 0; i < videoParts; i++) await db.doc(`app/v_${videoId}_${i}`).set({ json: url.slice(i * 900000, (i + 1) * 900000) });
+        adVideos[videoId] = file;
+        return { videoId, videoParts };
+      }
+      async function loadAdVideo(cfg) {
+        if (!cfg.videoId) return adStore('readonly');
+        if (!adVideos[cfg.videoId]) {
+          const parts = await Promise.all(Array.from({ length: cfg.videoParts }, (_, i) => db.doc(`app/v_${cfg.videoId}_${i}`).get()));
+          adVideos[cfg.videoId] = await (await fetch(parts.map(p => p.data().json).join(''))).blob();
+        }
+        return adVideos[cfg.videoId];
+      }
       // गैलरी का वीडियो बड़ा होता है, इसलिए IndexedDB में रखा जाता है
       function adStore(mode, value) {
         return new Promise((resolve, reject) => {
@@ -2273,7 +2290,7 @@ function adCfg() {
           : (cfg.photo || cfg.mediaUrl) ? `<img src="${esc(cfg.photo || cfg.mediaUrl)}" alt="Ad" class="w-full max-h-48 object-contain" />` : '';
         box.classList.toggle('hidden', !box.innerHTML);
         const el = box.querySelector('video');
-        if (el && cfg.gallery === 'video') adStore('readonly').then(blob => { if (blob && el.isConnected) el.src = URL.createObjectURL(blob); }).catch(() => toast('वीडियो लोड नहीं हुआ', 'err'));
+        if (el && cfg.gallery === 'video') loadAdVideo(cfg).then(blob => { if (blob && el.isConnected) el.src = URL.createObjectURL(blob); }).catch(() => toast('वीडियो लोड नहीं हुआ', 'err'));
         else if (el) el.src = cfg.videoUrl;
       }
       let adTimer = null, adView = null, adClosable = true;
@@ -2434,7 +2451,7 @@ adEl('adTabSet').addEventListener('click', () => setAdTab('set'));
 adEl('adReward').checked = !!cfg.reward;
 adEl('adRewardCoins').value = cfg.rewardCoins ?? 10;
         Object.entries(AD_TRIGGERS).forEach(([id, t]) => { adEl(id).checked = cfg.triggers.includes(t); });
-        adDraft = { gallery: cfg.gallery, photo: cfg.photo };
+        adDraft = { gallery: cfg.gallery, photo: cfg.photo, videoId: cfg.videoId || '', videoParts: cfg.videoParts || 0 };
         paintAdGallery();
         const live = adIsLive(cfg), badge = adEl('adLiveBadge');
         badge.textContent = live ? 'LIVE' : 'बंद';
@@ -2462,9 +2479,10 @@ adEl('adRewardCoins').value = cfg.rewardCoins ?? 10;
       adEl('adVideoFile').addEventListener('change', e => {
         const file = e.target.files[0]; e.target.value = '';
         if (!file) return;
-        if (file.size > 25 * 1024 * 1024) { toast('25 MB से छोटा वीडियो चुनें', 'err'); return; }
-        adStore('readwrite', file).then(() => { adDraft = { gallery: 'video', photo: '' }; paintAdGallery(); toast('वीडियो चुना गया, अब सेव करें', 'ok'); })
-          .catch(() => toast('इस ब्राउज़र में वीडियो सेव नहीं हो सका', 'err'));
+        if (file.size > 8 * 1024 * 1024) { toast('8 MB से छोटा वीडियो चुनें', 'err'); return; }
+        toast('वीडियो अपलोड हो रहा है…', 'info');
+        uploadAdVideo(file).then(v => { adDraft = { gallery: 'video', photo: '', ...v }; paintAdGallery(); toast('वीडियो चुना गया, अब सेव करें', 'ok'); })
+          .catch(() => toast('वीडियो अपलोड नहीं हुआ, दोबारा कोशिश करें', 'err'));
       });
       adEl('adCtaBtn').addEventListener('click', () => {
         if (adView) { adView.result = 'लिंक क्लिक'; saveState(); }
@@ -2674,12 +2692,33 @@ document.getElementById('stLiveSearch').classList.toggle('hidden', !liveTests.le
         if (state.session.role !== 'student' || activeExam || document.querySelector('.screen.active')?.id === 'screen-login') return;
         if (document.querySelector('.modal-backdrop.open,.scratch-backdrop.open,[role="dialog"].open')) return;
         repairLevels(currentStudent());
+    sendNotices(currentStudent());
     const st = currentStudent(), id = (st.unlockedLevel || 1) + 1, lvl = getLevelSettings()[id - 1], key = `${st.roll}:${id}:${lvl?.cost}:${state.attempts.filter(a => String(a.roll) === String(st.roll)).length}`;
         if (!lvl || unlockAsked.has(key) || !st.clearedLevels?.includes(id - 1) || (st.coins || 0) < lvl.cost) return;
         unlockAsked.add(key); askUnlock(lvl);
       }, 1200);
 
-      function repairLevels(st) {
+      function sendNotices(st) {
+    const top = st.unlockedLevel || 1, cleared = st.clearedLevels || [], certs = st.levelCertificates || {};
+    const first = !st.msg;
+    const m = st.msg = st.msg || { cert: cleared.slice().sort((a, b) => a - b).slice(0, -1), unl: Math.max(1, top - 1), tests: [] };
+    let n = 0, changed = first;
+    const send = (kind, reply, extra) => {
+      changed = true;
+      state.doubts.unshift({ id: `d_${kind}_${Date.now() + n++}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply, time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }), ...extra });
+    };
+    cleared.filter(l => certs[l] && !m.cert.includes(l)).sort((a, b) => a - b).forEach(l => { m.cert.push(l); send('cert' + l, `🎉 बधाई हो ${st.name} जी! आपने लेवल ${l} क्लियर कर लिया है। आपका सर्टिफिकेट:`, { cert: l }); });
+    if (top > m.unl) send('unl' + top, `🔓 बधाई हो ${st.name} जी! आपका लेवल ${top} अनलॉक हो गया है। शुभकामनाएँ!`);
+    if (m.unl !== top) { m.unl = top; changed = true; }
+    const since = st.prevLogin || st.lastLogin || Date.now();
+    state.customTests.filter(t => t.status === 'Live' && !m.tests.includes(t.id) && Number(String(t.id).split('_')[1]) > since).forEach(t => { m.tests.push(t.id); send('test', `📝 नया टेस्ट आ गया है: "${t.title}"। टेस्ट टैब में जाकर अभी दें।`); });
+    if (!changed) return;
+    saveState();
+    if ($('screen-st-chat').classList.contains('active')) renderStChat();
+    if (typeof updateChatDot === 'function') updateChatDot();
+  }
+
+  function repairLevels(st) {
     const top = st.unlockedLevel || 1;
     let changed = false;
     st.clearedLevels = st.clearedLevels || [];
@@ -3037,8 +3076,7 @@ st.todayCount += answered;
           const doneToday = levelsPassedToday(st);
       if (!(st.passIds || []).includes(playedLvlId)) { st.passIds = [...(st.passIds || []), playedLvlId]; st.passCount = doneToday + 1; }
           st.clearedLevels.push(playedLvlId);
-          state.doubts.unshift({ id: `d_lvl_${Date.now()}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply: `🎉 बधाई हो ${st.name} जी! आपने लेवल ${playedLvlId} क्लियर कर लिया है। अगले लेवल की तैयारी जारी रखें।`, time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
-          newlyIssuedCert = {
+                    newlyIssuedCert = {
             certId: `QB-L${playedLvlId}-${Date.now().toString().slice(-6)}`,
             studentName: st.name, roll: st.roll || '101',
             levelId: playedLvlId, levelName: lvlObj.name, scorePct: pct,
@@ -3299,7 +3337,17 @@ const unseen = state.doubts.filter(d => String(d.roll) === me && d.visibility ==
 if (!unseen.length) return;
 unseen.forEach(d => { d.seen = d.reply; }); saveState();
 }
-function renderStChat() {
+  window.certCard = function (d) {
+    const c = d.cert && currentStudent().levelCertificates?.[d.cert];
+    return c ? `<span data-chatcert="${Number(d.cert)}" role="button" style="display:block;margin-top:6px;padding:12px;text-align:center;border:3px double #b45309;border-radius:10px;background:#fffbeb;color:#78350f;white-space:normal">🏆 <b>Q BANK प्रमाण पत्र</b><br><b style="font-size:16px">${esc(c.studentName)}</b><br>लेवल ${Number(d.cert)} उत्तीर्ण • ${Number(c.scorePct)}%<br><small>${esc(c.dateStr)} • पूरा देखने के लिए दबाएँ</small></span>` : '';
+  };
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-chatcert]');
+    if (!c) return;
+    renderExamHub();
+    document.querySelector(`[data-view-cert="${c.dataset.chatcert}"]`)?.click();
+  });
+  function renderStChat() {
 setTimeout(markSeen, 300);
         document.getElementById('stNoticesList').innerHTML = state.notices.map(n => `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-medium">${esc(n.text)}</div>`).join('');
         const me = String(currentStudent().roll);
@@ -3628,11 +3676,16 @@ paintDashAds();
         const list = state.students
           .filter(s => (f === 'all' || (f === 'online' ? s.lastActive > Date.now() - 5 * 60000 : f === 'blocked' ? s.blocked : s.pro)) && `${s.name} ${s.roll}`.toLowerCase().includes(q))
           .sort((a, b) => String(a.name).localeCompare(String(b.name), 'hi'));
-        document.getElementById('adStCount').textContent = `(${list.length} / ${state.students.length})`;
+    const by = document.getElementById('adStSort').value, ranks = by === 'rank' ? rankStudents().map(x => String(x.roll)) : [];
+    const joined = s => s.joinedAt || Math.min(...state.doubts.filter(d => d.fromAdmin && String(d.roll) === String(s.roll) && /^d_\d+$/.test(d.id)).map(d => Number(d.id.slice(2))), s.lastLogin || 0);
+    const pos = s => { const i = ranks.indexOf(String(s.roll)); return i < 0 ? 1e9 : i; };
+    if (by !== 'az') list.sort(by === 'rank' ? (a, b) => pos(a) - pos(b) : by === 'new' ? (a, b) => joined(b) - joined(a) : by === 'date' ? (a, b) => (b.lastLogin || 0) - (a.lastLogin || 0) : (a, b) => (b.lastActive || 0) - (a.lastActive || 0));
+    document.getElementById('adStCount').textContent = `(${list.length} / ${state.students.length})`;
         document.getElementById('adStMore').classList.toggle('hidden', list.length <= adStLimit);
         document.getElementById('adStudentsList').innerHTML = list.slice(0, adStLimit).map(s => `
           <button type="button" data-edit-st="${esc(s.roll)}" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left rounded-xl border active:bg-indigo-50 ${s.blocked ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'}">
-            <span class="min-w-0"><span class="block text-xs font-extrabold text-slate-900 truncate">${esc(s.name)}${s.pro ? ' ⭐' : ''}${s.blocked ? ' 🚫' : ''}</span></span>
+            ${s.dp ? `<img src="${esc(s.dp)}" alt="" class="w-9 h-9 shrink-0 rounded-full object-cover">` : `<span class="w-9 h-9 shrink-0 rounded-full bg-indigo-100 text-indigo-800 font-extrabold flex items-center justify-center">${esc(String(s.name || '?')[0].toUpperCase())}</span>`}
+      <span class="min-w-0 flex-1"><span class="block text-xs font-extrabold text-slate-900 truncate">${esc(s.name)}${s.pro ? ' ⭐' : ''}${s.blocked ? ' 🚫' : ''}</span></span>
             <span class="text-[10.5px] font-bold text-slate-600 shrink-0">लेवल ${s.unlockedLevel || 1} • 🪙 ${s.coins || 0} ›</span>
           </button>
         `).join('') || '<p class="text-xs text-slate-500 text-center py-3">कोई छात्र नहीं मिला।</p>';
@@ -3709,7 +3762,8 @@ function paintBlockBtn(st) {
         st.blocked = !st.blocked; saveState(); paintBlockBtn(st); renderAdStudents();
         toast(st.blocked ? 'ब्लॉक किया गया' : 'अनब्लॉक किया गया', 'info');
       });
-      ['adStSearch', 'adStFilter'].forEach(id => document.getElementById(id).addEventListener('input', () => { adStLimit = 20; renderAdStudents(); }));
+      document.getElementById('adStSearch').parentElement.style.cssText += ';position:sticky;top:0;z-index:20;background:#fff;padding:6px 0';
+    ['adStSearch', 'adStFilter', 'adStSort'].forEach(id => document.getElementById(id).addEventListener('input', () => { adStLimit = 20; renderAdStudents(); }));
       document.getElementById('adStMore').addEventListener('click', () => { adStLimit += 20; renderAdStudents(); });
 
       function chatCfg() {
@@ -3992,7 +4046,7 @@ state.customTests.unshift({ id: `ct_${Date.now()}`, start, end, level: Number(do
 const val = id => adEl(id).value.trim();
 return {
           title: val('adTitleInput'), text: val('adTextInput'), mediaUrl: val('adMediaUrl'), videoUrl: val('adVideoUrl'),
-          gallery: adDraft.gallery, photo: adDraft.photo, ctaText: val('adCtaText'), ctaLink: safeLink(val('adCtaLink')),
+          gallery: adDraft.gallery, photo: adDraft.photo, videoId: adDraft.videoId || '', videoParts: adDraft.videoParts || 0, ctaText: val('adCtaText'), ctaLink: safeLink(val('adCtaLink')),
           enabled: true, skip: adEl('adSkip').checked, unit: Number(val('adUnit')),
           duration: Math.max(0, Number(val('adDuration')) || 0), skipAfter: Math.max(0, Number(val('adSkipAfter')) || 0),
           skipCost: Math.max(0, Math.floor(Number(val('adSkipCost')) || 0)), closeCost: Math.max(0, Math.floor(Number(val('adCloseCost')) || 0)), hideAfter: adEl('adHideAfter').checked,
@@ -4320,7 +4374,7 @@ let fresh = false;
     state.doubts.unshift({ id: `d_login_${Date.now()}`, roll: me.roll, student: me.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply: `${me.name} जी, आपका स्वागत है! आप लेवल ${me.activeLevel || 1} पर हैं${rank ? ' और आपकी रैंक #' + rank + ' है' : ''}। नए टेस्ट दें और अपनी तैयारी जारी रखें।`, time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
   }
   if (me && !me.welcomed) {
-me.welcomed = true;
+me.welcomed = true; me.joinedAt = Date.now();
 state.doubts.unshift({ id: `d_${Date.now()}`, roll: me.roll, student: me.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply: `प्रिय ${me.name} जी, आपका QBank प्लेटफॉर्म पर स्वागत है। टेस्ट दें, लेवल अनलॉक करें और आगे बढ़ें। ऐप से जुड़ी समस्या या सुझाव हमसे साझा करें। आपका दिन शुभ हो।`, time: new Date().toLocaleTimeString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { hour: '2-digit', minute: '2-digit' }) });
 }
 saveState();
@@ -4546,7 +4600,7 @@ renderStChat = function () {
   box.innerHTML = list.map(d => {
     const mine = !d.fromAdmin && String(d.roll) === me;
     const q = !d.stDel && (d.text || d.file) ? `<div class="wa ${mine ? 'me' : ''}" data-id="${esc(d.id)}">${mine ? '' : `<b>${esc(d.fromAdmin ? 'QBank टीम' : d.student)}</b>\n`}${d.re && !d.fromAdmin ? `<span class="qt" style="display:block;border-left:3px solid #075e54;padding-left:6px;font-size:11px;color:#556">${esc(d.re)}</span>` : ''}${fileHtml(d.file)}${esc(d.text || '')}<small>${d.edited ? 'बदला गया • ' : ''}${esc(String(d.time||'').split(', ').pop().replace(/(\d:\d\d):\d\d/,'$1'))}${mine ? tick(d.readByAdmin || replyKey(d)) : ''}${mine && c.edit && d.text ? `<button data-we="${esc(d.id)}" aria-label="बदलें">✏️</button>` : ''}${mine && c.del ? `<button data-wd="${esc(d.id)}" aria-label="हटाएँ">🗑️</button>` : ''}</small></div>` : '';
-    return q + (replyKey(d) ? `<div class="wa" data-id="${esc(d.id)}"><b style="display:flex;align-items:center;gap:5px;color:#075e54"><img src="${document.getElementById('loginLogo').src}" alt="" style="width:18px;height:18px;border-radius:50%">Q Bank</b>\n${d.re ? `<span class="qt" style="display:block;border-left:3px solid #075e54;padding-left:6px;font-size:11px;color:#556">${esc(d.re)}</span>` : ''}${fileHtml(d.rfile)}${esc(d.reply || '')}${d.fromAdmin ? `<small>${esc(String(d.time||'').split(', ').pop().replace(/(\d:\d\d):\d\d/,'$1'))}</small>` : ''}</div>` : '');
+    return q + (replyKey(d) ? `<div class="wa" data-id="${esc(d.id)}"><b style="display:flex;align-items:center;gap:5px;color:#075e54"><img src="${document.getElementById('loginLogo').src}" alt="" style="width:18px;height:18px;border-radius:50%">Q Bank</b>\n${d.re ? `<span class="qt" style="display:block;border-left:3px solid #075e54;padding-left:6px;font-size:11px;color:#556">${esc(d.re)}</span>` : ''}${fileHtml(d.rfile)}${esc(d.reply || '')}${window.certCard(d)}${d.fromAdmin ? `<small>${esc(String(d.time||'').split(', ').pop().replace(/(\d:\d\d):\d\d/,'$1'))}</small>` : ''}</div>` : '');
   }).join('') || '<p class="text-xs text-center py-6">अभी कोई मैसेज नहीं है।</p>';
   box.scrollTop = box.scrollHeight;
 };
