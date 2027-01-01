@@ -1043,6 +1043,7 @@ body.in-chat header{display:none!important}
         </form>
 
         <form id="levelSettingsForm" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+<label class="block text-[11px] font-bold text-slate-600">एक दिन में अधिकतम लेवल पास (0 = कोई सीमा नहीं)<input id="adDailyLevels" type="number" min="0" max="10" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" /></label>
           <div>
             <h3 class="text-sm font-extrabold text-slate-900">🏆 10 लेवल सेटिंग्स व स्कॉलरशिप</h3>
             <p class="text-[10.5px] text-slate-500">हर लेवल का पास %, अनलॉक कॉइन और स्कॉलरशिप विवरण सेट करें।</p>
@@ -2672,12 +2673,32 @@ document.getElementById('stLiveSearch').classList.toggle('hidden', !liveTests.le
       setInterval(() => {
         if (state.session.role !== 'student' || activeExam || document.querySelector('.screen.active')?.id === 'screen-login') return;
         if (document.querySelector('.modal-backdrop.open,.scratch-backdrop.open,[role="dialog"].open')) return;
-        const st = currentStudent(), id = (st.unlockedLevel || 1) + 1, lvl = getLevelSettings()[id - 1], key = `${st.roll}:${id}`;
+        repairLevels(currentStudent());
+    const st = currentStudent(), id = (st.unlockedLevel || 1) + 1, lvl = getLevelSettings()[id - 1], key = `${st.roll}:${id}:${lvl?.cost}:${state.attempts.filter(a => String(a.roll) === String(st.roll)).length}`;
         if (!lvl || unlockAsked.has(key) || !st.clearedLevels?.includes(id - 1) || (st.coins || 0) < lvl.cost) return;
         unlockAsked.add(key); askUnlock(lvl);
       }, 1200);
 
-      // Subject-wise Hub + 10-Level Selector (inside Test Tab)
+      function repairLevels(st) {
+    const top = st.unlockedLevel || 1;
+    let changed = false;
+    st.clearedLevels = st.clearedLevels || [];
+    st.levelCertificates = st.levelCertificates || {};
+    getLevelSettings().slice(0, top).forEach(l => {
+      const pass = state.attempts.find(a => String(a.roll) === String(st.roll) && !a.practice && !(a.limited && dailyLevelLimit() > 0) && String(a.subject).endsWith(`(L${l.id})`) && a.pct >= Number(l.passPct || 60) && (a.ts || 0) > (st.resetAt || 0));
+      if (!st.clearedLevels.includes(l.id)) {
+        if (l.id === top && !pass) return;
+        st.clearedLevels.push(l.id); changed = true;
+      }
+      if (!st.levelCertificates[l.id]) {
+        st.levelCertificates[l.id] = { certId: `QB-L${l.id}-${st.roll}`, studentName: st.name, roll: st.roll, levelId: l.id, levelName: l.name, scorePct: pass ? pass.pct : Number(l.passPct || 60), dateStr: new Date(pass?.ts || Date.now()).toLocaleDateString('hi-IN') };
+        changed = true;
+      }
+    });
+    if (changed) { saveState(); renderExamHub(); renderStHome(); }
+  }
+
+  // Subject-wise Hub + 10-Level Selector (inside Test Tab)
       function renderExamHub() {
         const st = currentStudent();
         const levels = getLevelSettings();
@@ -2820,6 +2841,7 @@ function startExam(subject, customTest, daily, agreed) {
             const cur = currentStudent();
             cur.clearedLevels = cur.clearedLevels.filter(id => id < level);
             cur.unlockedLevel = cur.activeLevel = level;
+        cur.resetAt = Date.now();
             unlockAsked.clear(); saveState(); updateHeader();
             startExam(subject, customTest, daily, true);
           });
@@ -2939,12 +2961,12 @@ const selected = mix(picked).map(q => {
         askConfirm('परीक्षा सबमिट करें?', `आपने ${qs.length} में से ${cnt} प्रश्नों के उत्तर दिए हैं।`, submitExam);
       });
 
-      const DAILY_LEVEL_LIMIT = 4;
+      const dailyLevelLimit = () => Number(state.levelRules?.daily ?? 4);
       // तारीख पीछे करने पर गिनती रीसेट नहीं होती
       function levelsPassedToday(st) {
         const d = new Date();
         const today = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-        if (!st.passDay || today > st.passDay) { st.passDay = today; st.passCount = 0; }
+        if (!st.passDay || today > st.passDay) { st.passDay = today; st.passCount = 0; st.passIds = []; }
         return st.passCount || 0;
       }
       function submitExam() {
@@ -3009,10 +3031,11 @@ st.todayCount += answered;
         const lvlObj = levels.find(l => l.id === playedLvlId);
         let newlyIssuedCert = null;
         const passedNow = !activeExam.practice && lvlObj && pct >= Number(lvlObj.passPct || 60) && !st.clearedLevels.includes(playedLvlId);
-        const limitHit = passedNow && levelsPassedToday(st) >= DAILY_LEVEL_LIMIT;
-        if (limitHit) setTimeout(() => toast(`आज ${DAILY_LEVEL_LIMIT} लेवल पूरे हो चुके हैं। यह लेवल कल दोबारा पास करें।`, 'info'), 600);
+        const limitHit = passedNow && dailyLevelLimit() > 0 && levelsPassedToday(st) >= dailyLevelLimit() && !(st.passIds || []).includes(playedLvlId);
+        if (limitHit) setTimeout(() => miniPopup('⏳', `आज ${dailyLevelLimit()} लेवल पूरे हो चुके हैं। यह लेवल कल दोबारा पास करें।`, 5000), 600);
         if (passedNow && !limitHit) {
-          st.passCount = levelsPassedToday(st) + 1;
+          const doneToday = levelsPassedToday(st);
+      if (!(st.passIds || []).includes(playedLvlId)) { st.passIds = [...(st.passIds || []), playedLvlId]; st.passCount = doneToday + 1; }
           st.clearedLevels.push(playedLvlId);
           state.doubts.unshift({ id: `d_lvl_${Date.now()}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply: `🎉 बधाई हो ${st.name} जी! आपने लेवल ${playedLvlId} क्लियर कर लिया है। अगले लेवल की तैयारी जारी रखें।`, time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
           newlyIssuedCert = {
@@ -3024,7 +3047,7 @@ st.todayCount += answered;
           st.levelCertificates[playedLvlId] = newlyIssuedCert;
         }
 
-        state.attempts.unshift({ roll: st.roll, student: st.name, subject: `${activeExam.subject} (L${playedLvlId})`, rawSubject: activeExam.subject, ctId: activeExam.ctId, correct, total, pct, ts: Date.now(), time: new Date().toLocaleTimeString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { hour: '2-digit', minute: '2-digit' }), date: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')),
+        state.attempts.unshift({ practice: !!activeExam.practice, limited: !!limitHit, roll: st.roll, student: st.name, subject: `${activeExam.subject} (L${playedLvlId})`, rawSubject: activeExam.subject, ctId: activeExam.ctId, correct, total, pct, ts: Date.now(), time: new Date().toLocaleTimeString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { hour: '2-digit', minute: '2-digit' }), date: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')),
           review: details.map(d => ({ q: d.q.question, right: d.q.options[d.q.answer], mine: d.picked === undefined ? null : d.q.options[d.picked], ok: d.ok })) });
         // जगह बचाने के लिए हर छात्र के आखिरी 30 टेस्ट के ही उत्तर रखें
         state.attempts.filter(a => String(a.roll) === String(st.roll)).slice(30).forEach(a => { delete a.review; });
@@ -3809,8 +3832,9 @@ renderCoinReport();
         document.getElementById('qcScratchEnabled').checked = state.coinSettings?.scratchCardEnabled !== false;
         document.getElementById('qcAdjStudent').innerHTML = state.students.map(s => `<option value="${esc(s.roll)}">${esc(s.name)} • ${esc(s.email || "")} (🪙 ${s.coins || 0})</option>`).join('');
         document.getElementById('adScholarshipDescInput').value = state.scholarshipDesc || defaultState().scholarshipDesc;
-        const levels = getLevelSettings();
-        document.getElementById('adLevelsConfigList').innerHTML = levels.map((lvl, idx) => `
+        document.getElementById('adDailyLevels').value = state.levelRules?.daily ?? 4;
+    const levels = getLevelSettings();
+    document.getElementById('adLevelsConfigList').innerHTML = levels.map((lvl, idx) => `
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
             <p class="text-xs font-extrabold text-slate-900">${esc(lvl.name)}</p>
             <div class="grid grid-cols-2 gap-2">
@@ -3830,7 +3854,9 @@ renderCoinReport();
           if (pEl) lvl.passPct = Math.max(1, Math.min(100, Number(pEl.value || 60)));
           if (cEl && idx > 0) lvl.cost = Math.max(0, Number(cEl.value || 0));
         });
-        state.levelSettings = levels; saveState(); toast('लेवल व स्कॉलरशिप सेटिंग्स सेव हो गईं!', 'ok');
+        state.levelSettings = levels;
+    state.levelRules = { daily: Math.max(0, Math.floor(Number(document.getElementById('adDailyLevels').value) || 0)) };
+    saveState(); if (typeof flush === 'function') flush(); toast('लेवल व स्कॉलरशिप सेटिंग्स सेव हो गईं!', 'ok');
       });
       document.getElementById('qcoinsConfigForm').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -4105,7 +4131,7 @@ toast(/wrong-password|invalid-credential|invalid-login/.test(x.code || x.message
       // ===== SERVER (Firebase) =====
 // Firebase Console > Project settings > Web app से अपनी config यहाँ चिपकाएँ
 const FIREBASE_CONFIG = { apiKey: 'AIzaSyCQ7IHnNV6fJDQphL8Fi9c5xrD-aVz-IcU', authDomain: 'qbank-a7ac4.firebaseapp.com', projectId: 'qbank-a7ac4', appId: '1:163804420409:web:1e8c280e61153725b130e8' };
-const CONTENT = ['customSubjects','coinSettings','scholarshipDesc','levelSettings','testSettings','customTests','questions','notices','liveAd','ads','testConfig','chatSettings','adResetAt','referSettings'];
+const CONTENT = ['customSubjects','coinSettings','scholarshipDesc','levelSettings','testSettings','customTests','questions','notices','liveAd','ads','testConfig','chatSettings','adResetAt','referSettings','levelRules'];
 var auth, db, cloud = { role: null, uid: null, timer: null, sent: {}, subs: [], signing: false };
 if (window.firebase && !FIREBASE_CONFIG.apiKey.startsWith('PASTE')) {
   firebase.initializeApp(FIREBASE_CONFIG); auth = firebase.auth(); db = firebase.firestore();
