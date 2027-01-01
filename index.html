@@ -384,7 +384,7 @@ body.in-chat header{display:none!important}
 </style>
 </head>
 <body>
-  <div id="bootSplash">QBank</div>
+  <div id="bootSplash">Q Bank</div>
   <div class="app-shell">
     <div id="toast" class="toast-box" role="status" aria-live="polite"></div>
 
@@ -901,6 +901,9 @@ body.in-chat header{display:none!important}
             <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">छात्रों को दिखे<input id="dtOn" type="checkbox" class="w-5 h-5 accent-indigo-600" /></label>
             <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">प्रश्न व विकल्प शफ़ल<input id="dtShuffle" type="checkbox" class="w-5 h-5 accent-indigo-600" /></label><label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">हर बार नए प्रश्न पहले<input id="dtRotate" type="checkbox" class="w-5 h-5 accent-indigo-600" /></label><label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">नेगेटिव मार्किंग<input id="dtNeg" type="checkbox" class="w-5 h-5 accent-indigo-600" /></label>
             <label class="block text-[11px] font-bold text-slate-700">हर गलत उत्तर पर कटें (अंक)<input id="dtNegVal" type="number" min="0" max="1" step="0.05" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" /></label>
+            <label class="flex items-center justify-between gap-3 text-xs font-bold text-slate-700">अटेम्प्ट चालू (ON)<input id="dtAttOn" type="checkbox" checked></label>
+            <label class="block text-[11px] font-bold text-slate-700">हर छात्र कितने अटेम्प्ट दे सके (0 = असीमित)<input id="dtMaxAtt" type="number" min="0" step="1" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" /></label>
+            <p id="dtAttInfo" class="text-[11px] font-bold text-slate-500"></p>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">सेटिंग सेव करें</button>
             <button type="button" id="dtDelete" class="w-full py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold">टेस्ट हटाएँ</button>
           </form>
@@ -966,10 +969,12 @@ body.in-chat header{display:none!important}
       <!-- ADMIN STUDENTS & DOUBTS -->
       <section id="screen-ad-students" class="screen">
         <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+          <div class="ad-st-sticky">
           <h3 class="text-sm font-extrabold text-slate-900 mb-2.5">👥 छात्र सूची <span id="adStCount" class="text-[11px] font-bold text-slate-500"></span></h3>
           <div class="flex gap-2 mb-2.5">
             <input id="adStSearch" type="search" placeholder="नाम खोजें" aria-label="छात्र खोजें" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-            <select id="adStFilter" aria-label="छात्र फ़िल्टर" class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"><option value="all">सभी</option><option value="blocked">ब्लॉक</option><option value="pro">PRO</option><option value="online">🟢 ऑनलाइन</option></select><select id="adStSort" aria-label="क्रम" class="px-1 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" style="width:92px"><option value="az">⇅ A–Z</option><option value="new">नए</option><option value="date">लॉगिन तारीख</option><option value="online">ऑनलाइन</option><option value="rank">रैंक</option></select>
+            <select id="adStSort" aria-label="क्रम और फ़िल्टर" class="px-1 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" style="width:104px"><option value="new" selected>नए</option><option value="all">सभी (A–Z)</option><option value="date">लॉगिन तारीख</option><option value="rank">रैंक</option><option value="online">🟢 ऑनलाइन</option><option value="pro">PRO</option><option value="blocked">ब्लॉक</option></select>
+          </div>
           </div>
           <div id="adStudentsList" class="space-y-1.5"></div>
           <button type="button" id="adStMore" class="hidden w-full mt-2.5 py-2.5 rounded-xl bg-indigo-50 text-indigo-800 text-xs font-extrabold">और दिखाएँ</button>
@@ -1756,12 +1761,12 @@ sub.classList.toggle('hidden', role !== 'admin');
 
       document.getElementById('adDoubtsCard').addEventListener('click', () => {
 document.getElementById('adStSearch').value = '';
-document.getElementById('adStFilter').value = 'online'; adStLimit = 20;
+document.getElementById('adStSort').value = 'online'; adStLimit = 20;
 showScreen('screen-ad-students'); renderAdStudents();
 });
 // दूसरे रास्ते से छात्र सूची खोलने पर सभी छात्र दिखें
 document.addEventListener('click', e => {
-if (e.target.closest('[data-go="screen-ad-students"],[data-drawer-go="screen-ad-students"]')) document.getElementById('adStFilter').value = 'all';
+if (e.target.closest('[data-go="screen-ad-students"],[data-drawer-go="screen-ad-students"]')) document.getElementById('adStSort').value = 'new';
 }, true);
       // "ऑनलाइन" = पिछले 5 मिनट में इसी डिवाइस पर सक्रिय छात्र (असली ऑनलाइन गिनती के लिए सर्वर चाहिए)
       function paintOnline() {
@@ -1812,7 +1817,38 @@ const who = role + roll;
 if (chatKnown && chatWho === who && keys.some(k => !chatKnown.has(k))) playChatSound();
 chatKnown = new Set(keys); chatWho = who;
 }, 1500);
-function playRewardSound() {
+function playWinnerSound() {
+        if (currentStudent().muted) return;
+        const ctx = getAudio();
+        if (!ctx) return;
+        // विजेता धुन
+        [[523,0,.18],[523,.18,.18],[523,.36,.18],[659,.54,.45],[587,1,.18],[659,1.18,.18],[784,1.36,1.4],[1047,1.36,1.4],[523,1.36,1.4]].forEach(([f, d, len]) => {
+          const at = ctx.currentTime + d, o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle'; o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, at);
+          g.gain.exponentialRampToValueAtTime(0.25, at + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+          o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + len + 0.05);
+        });
+        // तालियाँ
+        const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (Math.random() > .97 ? 1 : .15) * (1 - i / data.length);
+        const src = ctx.createBufferSource(), vol = ctx.createGain();
+        src.buffer = buf; vol.gain.value = 0.25; src.connect(vol).connect(ctx.destination); src.start(ctx.currentTime + 1.2);
+      }
+      function showTrophy() {
+        const cup = '<svg viewBox="0 0 100 110"><path fill="currentColor" d="M25 8h50v8h18c0 22-9 32-23 34-4 9-9 13-14 15v17h12v9h8v13H24V91h8v-9h12V65c-5-2-10-6-14-15C16 48 7 38 7 16h18zM15 23c2 11 6 17 12 19-1-6-2-12-2-19zm60 0c0 7-1 13-2 19 6-2 10-8 12-19z"/></svg>';
+        // कई परतें आगे-पीछे रखकर 3D मोटाई बनती है
+        const layers = Array.from({ length: 15 }, (_, i) => `<i style="transform:translateZ(${i - 7}px);color:${i === 0 || i === 14 ? '#fcd34d' : '#b45309'}">${cup}</i>`).join('');
+        const petals = Array.from({ length: 60 }, () => `<b style="left:${Math.random() * 100}%;font-size:${16 + Math.random() * 18}px;animation-duration:${3 + Math.random() * 3}s;animation-delay:${-Math.random() * 2 + Math.random() * 2}s">${['🌸','🌼','🌺','🌹','💐'][Math.floor(Math.random() * 5)]}</b>`).join('');
+        const box = document.createElement('div');
+        box.id = 'trophyShow'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+        box.innerHTML = `${petals}<div class="tr3d"><div class="trspin">${layers}</div></div><h2>🎉 बधाई हो! 🎉</h2><p>आपने अंतिम लेवल पार कर लिया है।</p><button type="button">आगे बढ़ें</button>`;
+        box.querySelector('button').addEventListener('click', () => box.remove());
+        document.body.appendChild(box);
+        playWinnerSound();
+      }
+      function playRewardSound() {
         if (currentStudent().muted) return;
         const ctx = getAudio();
         if (!ctx) return;
@@ -1839,7 +1875,7 @@ document.getElementById('dtSetBox').classList.toggle('hidden', tab !== 'set');
           const c = state.testConfig?.[sub.key] || {};
           return { type: 'sub', key: sub.key, title: sub.label, qCount: c.qCount || 10, durationMin: c.durationMin || 0, on: !c.off };
         });
-        const extra = c => ({ shuffle: c.shuffle !== false, rotate: c.rotate !== false, neg: c.neg ?? !!state.testSettings?.negativeMarking, negVal: c.negVal ?? Number(state.testSettings?.negativeMarkVal ?? 0.25) });
+        const extra = c => ({ attOn: c.attOn !== false, maxAtt: Number(c.maxAtt) || 0, shuffle: c.shuffle !== false, rotate: c.rotate !== false, neg: c.neg ?? !!state.testSettings?.negativeMarking, negVal: c.negVal ?? Number(state.testSettings?.negativeMarkVal ?? 0.25) });
         subjects.forEach(x => Object.assign(x, extra(state.testConfig?.[x.key] || {})));
         const custom = (state.customTests || []).map(t => ({ type: 'ct', key: t.id, title: t.title, qCount: t.qCount, durationMin: t.durationMin, level: t.level || 0, on: t.status === 'Live', ...extra(t) }));
         return custom.concat(subjects);
@@ -1858,6 +1894,10 @@ document.getElementById('dtSetBox').classList.toggle('hidden', tab !== 'set');
         document.getElementById('dtRotate').checked = t.rotate;
         document.getElementById('dtNeg').checked = t.neg;
         document.getElementById('dtNegVal').value = t.negVal;
+        document.getElementById('dtAttOn').checked = t.attOn;
+        document.getElementById('dtMaxAtt').value = t.maxAtt;
+        const done = state.attempts.filter(a => isAttemptOf(a, t.type === 'ct' ? t.key : '', t.key));
+        document.getElementById('dtAttInfo').textContent = `अब तक ${done.length} अटेम्प्ट • ${new Set(done.map(a => a.roll)).size} छात्र`;
         document.getElementById('dtLevelRow').classList.toggle('hidden', t.type === 'sub');
         document.getElementById('dtLevel').value = String(t.level || 0);
         document.getElementById('dtDelete').classList.toggle('hidden', t.type === 'sub');
@@ -1963,6 +2003,7 @@ document.getElementById('dtSetBox').addEventListener('click', e => { if (e.targe
         const durationMin = Math.max(0, Number(document.getElementById('dtMin').value) || 0);
         const shown = document.getElementById('dtOn').checked;
         const flags = {
+          attOn: document.getElementById('dtAttOn').checked, maxAtt: Math.max(0, Math.floor(Number(document.getElementById('dtMaxAtt').value) || 0)),
           shuffle: document.getElementById('dtShuffle').checked, rotate: document.getElementById('dtRotate').checked,
           neg: document.getElementById('dtNeg').checked, negVal: Math.min(1, Math.max(0, Number(document.getElementById('dtNegVal').value) || 0))
         };
@@ -2661,7 +2702,7 @@ document.getElementById('stLiveSearch').classList.toggle('hidden', !liveTests.le
                 <p class="text-xs font-extrabold text-slate-900 truncate">${esc(t.title)}</p>
                 <p class="text-[10px] text-slate-500 font-semibold mt-0.5">${esc(t.subject === 'ALL' ? 'All Mix' : t.subject)} • ${Math.min(Number(t.qCount) || 10, state.questions.filter(q => (!q.level || Number(q.level) === level) && (t.subject === 'ALL' || String(q.subject).toLowerCase() === String(t.subject).toLowerCase())).length)} प्रश्न${t.durationMin ? ' • ' + Number(t.durationMin) + ' मिनट' : ''}</p>
               </div>
-              <span class="flex items-center gap-2 shrink-0"><span data-fav="${esc(t.id)}" role="button" aria-label="पसंदीदा" style="font-size:22px;color:#e11d48;padding:0 4px">${(currentStudent().favTests || []).includes(t.id) ? '♥' : '♡'}</span><span class="px-2.5 py-1 rounded-xl bg-rose-600 text-white text-[10.5px] font-extrabold">शुरू करें</span></span>
+              <span class="flex items-center gap-2 shrink-0"><span data-fav="${esc(t.id)}" class=\"${(currentStudent().favTests || []).includes(t.id) ? 'on' : ''}\" role="button" aria-label="पसंदीदा" style="font-size:22px;color:#e11d48;padding:0 4px">${(currentStudent().favTests || []).includes(t.id) ? '♥' : '♡'}</span><span class="px-2.5 py-1 rounded-xl bg-rose-600 text-white text-[10.5px] font-extrabold">शुरू करें</span></span>
             </button>
           `).join('');
           filterLiveTests();
@@ -2867,7 +2908,18 @@ btn.disabled = !n;
 }
 document.getElementById('stQuickStart').addEventListener('click', () => startExam('ALL', null, true));
 document.getElementById('stMistakes').addEventListener('click', () => startExam('ALL', { title: 'मेरी गलतियाँ', qCount: 10, ids: currentStudent().mistakes || [], neg: false, practice: true }));
-function startExam(subject, customTest, daily, agreed) {
+function isAttemptOf(a, ctId, key) {
+        if (a.self) return false;
+        if (ctId) return a.ctId === ctId;
+        return !a.ctId && (a.testKey || (a.rawSubject === 'All Mix' ? 'ALL' : a.rawSubject)) === key;
+      }
+      function startExam(subject, customTest, daily, agreed) {
+        if (!customTest?.self && !customTest?.ids) {
+          const cfg = customTest ? (state.customTests.find(x => x.id === customTest.id) || customTest) : state.testConfig?.[subject || 'ALL'];
+          if (cfg?.attOn === false) { toast('इस टेस्ट के अटेम्प्ट अभी बंद हैं', 'info'); return; }
+          const used = state.attempts.filter(a => String(a.roll) === String(currentStudent().roll) && isAttemptOf(a, customTest?.id || '', subject || 'ALL')).length;
+          if (Number(cfg?.maxAtt) > 0 && used >= Number(cfg.maxAtt)) { toast(`आप इस टेस्ट के सभी ${Number(cfg.maxAtt)} अटेम्प्ट दे चुके हैं`, 'info'); return; }
+        }
         let pool = (!subject || subject === 'ALL') ? state.questions.slice() : state.questions.filter(q => String(q.subject).toLowerCase() === String(subject).toLowerCase());
         const st = currentStudent();
         const level = st.activeLevel || 1;
@@ -2906,7 +2958,7 @@ const selected = mix(picked).map(q => {
         if (!repeat) selected.forEach(q => { st.seen[q.id] = (st.seen[q.id] || 0) + 1; });
         saveState();
         const durationSec = setup?.durationMin > 0 ? Number(setup.durationMin) * 60 : Math.max(60, selected.length * Number(state.testSettings?.secPerQuestion || 30));
-        activeExam = { subject: customTest ? customTest.title : (subject === 'ALL' ? 'All Mix' : subject), practice: !!setup?.practice, self: !!setup?.self, ctId: customTest?.id || '', levelId: st.activeLevel || 1, neg: setup?.neg, negVal: setup?.negVal, questions: selected, answers: {}, idx: 0, timeLeft: durationSec };
+        activeExam = { subject: customTest ? customTest.title : (subject === 'ALL' ? 'All Mix' : subject), practice: !!setup?.practice, self: !!setup?.self, ctId: customTest?.id || '', testKey: subject || 'ALL', levelId: st.activeLevel || 1, neg: setup?.neg, negVal: setup?.negVal, questions: selected, answers: {}, idx: 0, timeLeft: durationSec };
         showScreen('screen-st-exam');
         maybeShowAd('testStart');
       }
@@ -3076,6 +3128,7 @@ st.todayCount += answered;
           const doneToday = levelsPassedToday(st);
       if (!(st.passIds || []).includes(playedLvlId)) { st.passIds = [...(st.passIds || []), playedLvlId]; st.passCount = doneToday + 1; }
           st.clearedLevels.push(playedLvlId);
+          if (Number(playedLvlId) === 10 && !st.trophyShown) { st.trophyShown = Date.now(); setTimeout(showTrophy, 400); }
                     newlyIssuedCert = {
             certId: `QB-L${playedLvlId}-${Date.now().toString().slice(-6)}`,
             studentName: st.name, roll: st.roll || '101',
@@ -3085,7 +3138,7 @@ st.todayCount += answered;
           st.levelCertificates[playedLvlId] = newlyIssuedCert;
         }
 
-        state.attempts.unshift({ practice: !!activeExam.practice, limited: !!limitHit, roll: st.roll, student: st.name, subject: `${activeExam.subject} (L${playedLvlId})`, rawSubject: activeExam.subject, ctId: activeExam.ctId, correct, total, pct, ts: Date.now(), time: new Date().toLocaleTimeString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { hour: '2-digit', minute: '2-digit' }), date: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')),
+        state.attempts.unshift({ practice: !!activeExam.practice, limited: !!limitHit, roll: st.roll, student: st.name, subject: `${activeExam.subject} (L${playedLvlId})`, rawSubject: activeExam.subject, ctId: activeExam.ctId, testKey: activeExam.testKey, self: !!activeExam.self, correct, total, pct, ts: Date.now(), time: new Date().toLocaleTimeString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { hour: '2-digit', minute: '2-digit' }), date: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')),
           review: details.map(d => ({ q: d.q.question, right: d.q.options[d.q.answer], mine: d.picked === undefined ? null : d.q.options[d.picked], ok: d.ok })) });
         // जगह बचाने के लिए हर छात्र के आखिरी 30 टेस्ट के ही उत्तर रखें
         state.attempts.filter(a => String(a.roll) === String(st.roll)).slice(30).forEach(a => { delete a.review; });
@@ -3672,14 +3725,14 @@ paintDashAds();
       let adStLimit = 20;
       function renderAdStudents() {
         const q = document.getElementById('adStSearch').value.trim().toLowerCase();
-        const f = document.getElementById('adStFilter').value;
+        const by = document.getElementById('adStSort').value, f = ['online', 'pro', 'blocked'].includes(by) ? by : 'all';
         const list = state.students
           .filter(s => (f === 'all' || (f === 'online' ? s.lastActive > Date.now() - 5 * 60000 : f === 'blocked' ? s.blocked : s.pro)) && `${s.name} ${s.roll}`.toLowerCase().includes(q))
           .sort((a, b) => String(a.name).localeCompare(String(b.name), 'hi'));
-    const by = document.getElementById('adStSort').value, ranks = by === 'rank' ? rankStudents().map(x => String(x.roll)) : [];
+    const ranks = by === 'rank' ? rankStudents().map(x => String(x.roll)) : [];
     const joined = s => s.joinedAt || Math.min(...state.doubts.filter(d => d.fromAdmin && String(d.roll) === String(s.roll) && /^d_\d+$/.test(d.id)).map(d => Number(d.id.slice(2))), s.lastLogin || 0);
     const pos = s => { const i = ranks.indexOf(String(s.roll)); return i < 0 ? 1e9 : i; };
-    if (by !== 'az') list.sort(by === 'rank' ? (a, b) => pos(a) - pos(b) : by === 'new' ? (a, b) => joined(b) - joined(a) : by === 'date' ? (a, b) => (b.lastLogin || 0) - (a.lastLogin || 0) : (a, b) => (b.lastActive || 0) - (a.lastActive || 0));
+    if (by !== 'all') list.sort(by === 'rank' ? (a, b) => pos(a) - pos(b) : ['new', 'pro', 'blocked'].includes(by) ? (a, b) => joined(b) - joined(a) : by === 'date' ? (a, b) => (b.lastLogin || 0) - (a.lastLogin || 0) : (a, b) => (b.lastActive || 0) - (a.lastActive || 0));
     document.getElementById('adStCount').textContent = `(${list.length} / ${state.students.length})`;
         document.getElementById('adStMore').classList.toggle('hidden', list.length <= adStLimit);
         document.getElementById('adStudentsList').innerHTML = list.slice(0, adStLimit).map(s => `
@@ -3763,7 +3816,7 @@ function paintBlockBtn(st) {
         toast(st.blocked ? 'ब्लॉक किया गया' : 'अनब्लॉक किया गया', 'info');
       });
       document.getElementById('adStSearch').parentElement.style.cssText += ';position:sticky;top:0;z-index:20;background:#fff;padding:6px 0';
-    ['adStSearch', 'adStFilter', 'adStSort'].forEach(id => document.getElementById(id).addEventListener('input', () => { adStLimit = 20; renderAdStudents(); }));
+    ['adStSearch', 'adStSort'].forEach(id => document.getElementById(id).addEventListener('input', () => { adStLimit = 20; renderAdStudents(); }));
       document.getElementById('adStMore').addEventListener('click', () => { adStLimit += 20; renderAdStudents(); });
 
       function chatCfg() {
@@ -4752,7 +4805,7 @@ renderExamHub = function () {
   };
   const renderSelf = () => {
     const list = currentStudent().selfTests || [];
-    document.getElementById('selfList').innerHTML = `<button type="button" data-new class="w-full py-2.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">नया टेस्ट बनाएँ</button>` + (list.map(t => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><b>${esc(t.title)}</b><p class="text-slate-500">${t.qs.length} प्रश्न • ${new Date(t.ts).toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'))}</p></div><span class="flex items-center gap-2 shrink-0"><span data-fav="${esc(t.id)}" role="button" aria-label="पसंदीदा" style="font-size:22px;color:#e11d48">${(currentStudent().favTests || []).includes(t.id) ? '♥' : '♡'}</span><button type="button" data-self="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold shrink-0">टेस्ट दें</button></span></div>`).join('') || '<p class="text-xs text-slate-500 text-center py-2">अभी कोई टेस्ट सेव नहीं है।</p>');
+    document.getElementById('selfList').innerHTML = `<button type="button" data-new class="w-full py-2.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold">नया टेस्ट बनाएँ</button>` + (list.map(t => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><b>${esc(t.title)}</b><p class="text-slate-500">${t.qs.length} प्रश्न • ${new Date(t.ts).toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'))}</p></div><span class="flex items-center gap-2 shrink-0"><span data-fav="${esc(t.id)}" class=\"${(currentStudent().favTests || []).includes(t.id) ? 'on' : ''}\" role="button" aria-label="पसंदीदा" style="font-size:22px;color:#e11d48">${(currentStudent().favTests || []).includes(t.id) ? '♥' : '♡'}</span><button type="button" data-self="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold shrink-0">टेस्ट दें</button></span></div>`).join('') || '<p class="text-xs text-slate-500 text-center py-2">अभी कोई टेस्ट सेव नहीं है।</p>');
   };
   done.addEventListener('click', () => { tab = 'done'; paintTab(); });
   document.getElementById('selfList').addEventListener('click', e => {
@@ -4833,7 +4886,7 @@ renderExamHub = function () {
   const show = () => {
     el('sfList').querySelector('div').innerHTML = all().map(({ s, t }) => {
       const live = state.customTests.some(x => x.id === `ct_${t.id}`);
-      return `<details class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"><summary class="cursor-pointer"><b>${esc(s.name)}</b> • ${esc(t.title)} • ${t.qs.length} प्रश्न • ${new Date(t.ts).toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'))}</summary>${t.qs.map((q, i) => `<p class="mt-1">${i + 1}. ${esc(q.question)}<br><span class="text-emerald-700">✓ ${esc(q.options[q.answer])}</span></p>`).join('')}<button type="button" data-live="${esc(t.id)}" ${live ? 'disabled' : ''} class="w-full mt-2 py-1.5 rounded-lg ${live ? 'bg-slate-200' : 'bg-emerald-600 text-white'} font-extrabold">${live ? '✓ जोड़ा जा चुका है' : 'सबके लिए लाइव करें'}</button></details>`;
+      return `<details class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"><button type="button" data-sfdel="${esc(t.id)}" class="float-right px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold">हटाएं</button><summary class="cursor-pointer"><b>${esc(s.name)}</b> • ${esc(t.title)} • ${t.qs.length} प्रश्न • ${new Date(t.ts).toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'))}</summary>${t.qs.map((q, i) => `<p class="mt-1">${i + 1}. ${esc(q.question)}<br><span class="text-emerald-700">✓ ${esc(q.options[q.answer])}</span></p>`).join('')}<button type="button" data-live="${esc(t.id)}" ${live ? 'disabled' : ''} class="w-full mt-2 py-1.5 rounded-lg ${live ? 'bg-slate-200' : 'bg-emerald-600 text-white'} font-extrabold">${live ? '✓ जोड़ा जा चुका है' : 'सबके लिए लाइव करें'}</button></details>`;
     }).join('') || '<p class="text-xs text-slate-500">अभी किसी ने टेस्ट नहीं बनाया।</p>';
   };
   new MutationObserver(show).observe(el('screen-ad-tests'), { attributes: true, attributeFilter: ['class'] });
@@ -4848,6 +4901,28 @@ renderExamHub = function () {
     state.customTests.unshift({ id: `ct_${t.id}`, start: '', end: '', level: 0, title: t.title, subject: t.title, status: 'Live', qCount: qs.length, durationMin: t.min, qids: qs.map(q => q.id) });
     saveState(); show(); toast('टेस्ट सबके लिए लाइव हुआ', 'ok');
   });
+
+  el('sfList').addEventListener('click', e => {
+    const id = e.target.dataset.sfdel, hit = id && all().find(x => x.t.id === id);
+    if (!hit) return;
+    askConfirm('छात्र का टेस्ट हटाएँ?', 'यह वापस नहीं आएगा। अगर यह सबके लिए लाइव है, तो वहाँ से भी हटेगा।', () => {
+      const s = state.students.find(x => (x.selfTests || []).some(t => t.id === id));
+      if (s) s.selfTests = s.selfTests.filter(t => t.id !== id);
+      state.customTests = state.customTests.filter(x => x.id !== `ct_${id}`);
+      state.questions = state.questions.filter(q => !String(q.id).startsWith(`qb_${id}_`));
+      saveState(); show(); toast('टेस्ट हटाया गया', 'info');
+    });
+  });
+  el('sfList').insertAdjacentHTML('afterend', '<details id="favAdmin" class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm"><summary class="text-sm font-extrabold cursor-pointer">❤️ छात्रों के फेवरेट टेस्ट</summary><div class="space-y-1.5 pt-2"></div></details>');
+  const showFavs = () => {
+    const own = state.students.flatMap(s => s.selfTests || []);
+    const title = id => [...state.customTests, ...own].find(t => t.id === id || `ct_${t.id}` === id)?.title;
+    el('favAdmin').querySelector('div').innerHTML = state.students.map(s => ({ s, list: (s.favTests || []).map(title).filter(Boolean) })).filter(x => x.list.length)
+      .map(({ s, list }) => `<details class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"><summary class="cursor-pointer"><b>${esc(s.name)}</b> • ${list.length} टेस्ट</summary>${list.map(n => `<p class="mt-1">♥ ${esc(n)}</p>`).join('')}</details>`)
+      .join('') || '<p class="text-xs text-slate-500">अभी किसी ने फेवरेट नहीं जोड़ा।</p>';
+  };
+  el('favAdmin').addEventListener('toggle', () => { if (el('favAdmin').open) showFavs(); });
+  new MutationObserver(showFavs).observe(el('screen-ad-tests'), { attributes: true, attributeFilter: ['class'] });
 
   // एडमिन सेटिंग
   const check = (k, t) => `<label class="flex items-center justify-between gap-3 text-xs font-bold" style="flex-direction:row-reverse"><input type="checkbox" data-sf="${k}">${t}</label>`;
@@ -5202,7 +5277,7 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
     $('doneList').style.display = fav ? 'none' : '';
     $('selfList').style.display = '';
     [[$('tabFav'), fav], [done, !fav]].forEach(([b, on]) => b.className = `py-2.5 rounded-lg text-xs font-extrabold ${on ? 'bg-indigo-700 text-white shadow-sm' : 'text-slate-600'}`);
-    $('favList').innerHTML = items.map(([t, a]) => `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><b>${esc(t.title)}</b><p class="text-slate-500">${favInfo(t)}</p></div><span class="flex gap-2 items-center shrink-0"><span data-fav="${esc(t.id)}" role="button" aria-label="पसंदीदा" style="font-size:22px;color:#e11d48">♥</span><button type="button" ${a}="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold">टेस्ट दें</button></span></div>`).join('') || '<p class="text-xs text-center text-slate-500 py-4">किसी टेस्ट पर ♡ दबाएँ, वह यहाँ दिखेगा।</p>';
+    $('favList').innerHTML = items.map(([t, a]) => `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><b>${esc(t.title)}</b><p class="text-slate-500">${favInfo(t)}</p></div><span class="flex gap-2 items-center shrink-0"><span data-fav="${esc(t.id)}" class="on" role="button" aria-label="पसंदीदा">♥</span><button type="button" ${a}="${esc(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-extrabold">टेस्ट दें</button></span></div>`).join('') || '<p class="text-xs text-center text-slate-500 py-4">किसी टेस्ट पर ♡ दबाएँ, वह यहाँ दिखेगा।</p>';
   };
   document.addEventListener('click', e => {
     const h = e.target.closest('[data-fav]');
@@ -5211,7 +5286,7 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
       const st = currentStudent(), id = h.dataset.fav, has = (st.favTests || []).includes(id);
       st.favTests = has ? st.favTests.filter(x => x !== id) : [...(st.favTests || []), id];
       saveState();
-      document.querySelectorAll('#stLiveTestsList [data-fav], #selfList [data-fav]').forEach(x => x.textContent = st.favTests.includes(x.dataset.fav) ? '♥' : '♡');
+      document.querySelectorAll('#stLiveTestsList [data-fav], #selfList [data-fav]').forEach(x => (x.classList.toggle('on', st.favTests.includes(x.dataset.fav)), x.textContent = st.favTests.includes(x.dataset.fav) ? '♥' : '♡'));
       paintFav(); return;
     }
     const own = e.target.closest('[data-runself]');
@@ -5231,7 +5306,7 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
 
   const chat = nav.querySelector('[data-go="screen-st-chat"]'), screen = $('screen-st-chat');
   chat.id = 'chatHdr'; chat.setAttribute('aria-label', 'चैट'); $('headerCoinsBtn').after(chat);
-  screen.insertAdjacentHTML('afterbegin', `<div id="chatTop"><img src="${$('loginLogo').src}" alt="" style="width:44px;height:44px;border-radius:0;object-fit:contain"><div style="flex:1"><b style="font-size:16px">Q BANK</b><p id="chatSeen" style="font-size:11px;font-weight:600;color:#64748b"></p></div><button type="button" id="chatX" aria-label="बंद करें" style="font-size:24px;width:36px;height:36px">✕</button></div>`);
+  screen.insertAdjacentHTML('afterbegin', `<div id="chatTop"><img src="${$('loginLogo').src}" alt="" style="width:44px;height:44px;flex-shrink:0;border-radius:22%;object-fit:cover"><div style="flex:1"><b style="font-size:16px">Q BANK</b><p id="chatSeen" style="font-size:11px;font-weight:600;color:#64748b"></p></div><button type="button" id="chatX" aria-label="बंद करें" style="font-size:24px;width:36px;height:36px">✕</button></div>`);
   $('chatX').addEventListener('click', () => nav.querySelector('[data-go="screen-st-home"]').click());
   new MutationObserver(() => { document.body.classList.toggle('in-chat', screen.classList.contains('active')); const t = state.adminSeen; $('chatSeen').textContent = !t ? '' : Date.now() - t < 240000 ? 'ऑनलाइन' : 'लास्ट सीन: ' + new Date(t).toLocaleString(document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }).observe(screen, { attributes: true, attributeFilter: ['class'] });
   $('studentLoginForm').addEventListener('submit', () => { try { sessionStorage.setItem('qb_fresh', '1'); } catch (e) {} }, true);
@@ -5546,6 +5621,27 @@ document.getElementById('stKpiEnroll').closest('button').addEventListener('click
 #screen-st-chat #chatBody:not(.hidden){border-radius:0 0 16px 16px;border-top:0;background:#efeae2}
 #coinsModal #qcBal{min-height:88px;padding:14px}
 #coinsModal #qcBal b{font-size:30px}
+</style>
+<style>
+.ad-st-sticky{position:sticky;top:-12px;z-index:5;background:inherit;margin:-14px -14px 0;padding:14px 14px 1px;border-radius:16px 16px 0 0}
+#loginLogo{border-radius:22%!important;object-fit:cover}
+#screen-ad-settings :is(h3,h4,p,span,label,input,select,textarea,button,summary,div,b){font-size:13px!important}
+[data-fav]{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;margin-right:6px;padding:0!important;border:1.5px solid #e2e8f0;border-radius:9px;font-size:0!important;cursor:pointer}
+[data-fav]::before{content:"";width:16px;height:16px;background:#94a3b8;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-9-5.4-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.6-9 12-9 12z' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-9-5.4-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.6-9 12-9 12z' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-fav].on{border-color:#fda4af;background:#fff1f2}
+[data-fav].on::before{background:#e11d48;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-9-5.4-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.6-9 12-9 12z' /%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-9-5.4-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.6-9 12-9 12z' /%3E%3C/svg%3E") center/contain no-repeat}
+</style>
+<style>
+#trophyShow{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;overflow:hidden;background:radial-gradient(circle at 50% 40%,#3730a3,#0b1029 70%)}
+#trophyShow .tr3d{perspective:800px}
+#trophyShow .trspin{position:relative;width:min(240px,65vw);aspect-ratio:10/11;transform-style:preserve-3d;animation:trSpin 3s linear infinite;filter:none}
+#trophyShow .trspin i{position:absolute;inset:0}
+#trophyShow h2{color:#fcd34d;font-size:30px;font-weight:900}
+#trophyShow p{color:#fff;font-size:18px;font-weight:700}
+#trophyShow button{position:relative;z-index:2;padding:11px 34px;border-radius:14px;background:#fcd34d;color:#422006;font-weight:900}
+#trophyShow>b{position:absolute;top:-40px;z-index:1;pointer-events:none;animation:trFall linear infinite}
+@keyframes trSpin{to{transform:rotateY(360deg)}}
+@keyframes trFall{to{transform:translateY(110vh) rotate(420deg)}}
 </style>
 </body>
 </html>
