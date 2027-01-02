@@ -681,7 +681,7 @@ body.in-chat header{display:none!important}
               <span class="inline-block w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
               लाइव टेस्ट
             </h3>
-            <span id="stLiveTestsCount" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white">1 LIVE</span>
+            <span id="stLiveTestsCount" style="margin-right:auto" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white">1 LIVE</span>
           </div>
           
           <div id="stLiveTestsList" class="space-y-2"></div>
@@ -1731,13 +1731,19 @@ sub.classList.toggle('hidden', role !== 'admin');
           const g = btn.dataset.go || btn.dataset.drawerGo;
           if (g) btn.classList.toggle('active', g === id);
         });
+        const quick = id === 'screen-st-home' || (id === 'screen-st-exam' && !activeExam);
         updateHeader();
         document.getElementById('appMain').scrollTop = 0;
 
         if (id === 'screen-login') showAdminLogin(false);
-        if (id.startsWith('screen-st-') || id === 'screen-ad-dash') touchPresence();
-        if (id === 'screen-st-home') renderStHome();
-        if (id === 'screen-st-exam') renderStExam();
+        if (!quick && (id.startsWith('screen-st-') || id === 'screen-ad-dash')) touchPresence();
+        // पहले स्क्रीन दिखे, भारी काम उसके तुरंत बाद
+        if (quick) requestAnimationFrame(() => setTimeout(() => {
+          if (!document.getElementById(id)?.classList.contains('active') || state.session.role !== 'student') return;
+          if (id === 'screen-st-home') renderStHome(); else renderStExam();
+          touchPresence();
+        }));
+        else if (id === 'screen-st-exam') renderStExam();
         if (id === 'screen-st-growth') renderStGrowth();
         if (id === 'screen-st-ranks') renderStRanks();
         if (id === 'screen-st-chat') renderStChat();
@@ -2687,7 +2693,10 @@ paintPractice();
         document.getElementById('stHomeLvlHint').textContent = prog.hint;
 
         const level = st.activeLevel || 1;
-        const has = subject => state.questions.some(q => (!q.level || Number(q.level) === level) && (subject === 'ALL' || String(q.subject).toLowerCase() === String(subject).toLowerCase()));
+        const counts = new Map();
+        state.questions.forEach(q => { if (q.level && Number(q.level) !== level) return; const k = String(q.subject).toLowerCase(); counts.set(k, (counts.get(k) || 0) + 1); counts.set('all*', (counts.get('all*') || 0) + 1); });
+        const countOf = subject => counts.get(subject === 'ALL' ? 'all*' : String(subject).toLowerCase()) || 0;
+        const has = subject => countOf(subject) > 0;
         const fresh = (state.customTests || []).filter(t => t.status === 'Live' && (!t.start || Date.now() >= Date.parse(t.start)) && (!t.end || Date.now() <= Date.parse(t.end)) && (!t.level || Number(t.level) === level) && has(t.subject) && !doneTest(t, st))
           .sort((x, y) => (Number(String(y.id).split('_').pop()) || 0) - (Number(String(x.id).split('_').pop()) || 0));
         const subjectTests = getAllSubjects().filter(sub => !state.testConfig?.[sub.key]?.off && has(sub.key))
@@ -2702,7 +2711,7 @@ document.getElementById('stLiveSearch').classList.toggle('hidden', !liveTests.le
             <button type="button" data-start-ct="${esc(t.id)}" class="w-full p-2.5 rounded-xl bg-white border border-rose-200 flex items-center justify-between gap-2 text-left active:scale-[0.98] transition shadow-sm">
               <div class="min-w-0">
                 <p class="text-xs font-extrabold text-slate-900 truncate">${esc(t.title)}</p>
-                <p class="text-[10px] text-slate-500 font-semibold mt-0.5">${esc(t.subject === 'ALL' ? 'All Mix' : t.subject)} • ${Math.min(Number(t.qCount) || 10, state.questions.filter(q => (!q.level || Number(q.level) === level) && (t.subject === 'ALL' || String(q.subject).toLowerCase() === String(t.subject).toLowerCase())).length)} प्रश्न${t.durationMin ? ' • ' + Number(t.durationMin) + ' मिनट' : ''}</p>
+                <p class="text-[10px] text-slate-500 font-semibold mt-0.5">${esc(t.subject === 'ALL' ? 'All Mix' : t.subject)} • ${Math.min(Number(t.qCount) || 10, countOf(t.subject))} प्रश्न${t.durationMin ? ' • ' + Number(t.durationMin) + ' मिनट' : ''}</p>
               </div>
               <span class="flex items-center gap-2 shrink-0"><span data-fav="${esc(t.id)}" class=\"${(currentStudent().favTests || []).includes(t.id) ? 'on' : ''}\" role="button" aria-label="पसंदीदा" style="font-size:22px;color:#e11d48;padding:0 4px">${(currentStudent().favTests || []).includes(t.id) ? '♥' : '♡'}</span><span class="px-2.5 py-1 rounded-xl bg-rose-600 text-white text-[10.5px] font-extrabold">शुरू करें</span></span>
             </button>
@@ -5418,7 +5427,7 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
   }, true);
 
   const nav = $('studentNav'), test = nav.querySelector('[data-go="screen-st-exam"]');
-  $('stLiveTestsCount').insertAdjacentHTML('beforebegin', '<button type="button" id="makeOwnTest" class="ml-auto px-2.5 py-1.5 rounded-lg bg-indigo-700 text-white text-[11px] font-extrabold">＋ स्वयं टेस्ट बनाएँ</button>');
+  $('stLiveTestsCount').insertAdjacentHTML('afterend', '<button type="button" id="makeOwnTest" class="ml-auto px-2.5 py-1.5 rounded-lg bg-indigo-700 text-white text-[11px] font-extrabold">＋ स्वयं टेस्ट बनाएँ</button>');
   $('makeOwnTest').addEventListener('click', () => { showScreen('screen-st-mine'); renderExamHub(); paintFav(); });
   test.addEventListener('click', () => { hubTab = 'fav'; paintFav(); });
   $('tabFav').addEventListener('click', () => { hubTab = 'fav'; paintFav(); });
@@ -5764,5 +5773,6 @@ document.getElementById('stKpiEnroll').closest('button').addEventListener('click
 @keyframes trSpin{to{transform:rotateY(360deg)}}
 @keyframes trFall{to{transform:translateY(110vh) rotate(420deg)}}
 </style>
+<style>#stLiveTestsList>*,#doneList>*{content-visibility:auto;contain-intrinsic-size:auto 86px}</style>
 </body>
 </html>
