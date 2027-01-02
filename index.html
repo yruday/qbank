@@ -1844,7 +1844,8 @@ function playWinnerSound() {
         const box = document.createElement('div');
         box.id = 'trophyShow'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
         box.innerHTML = `${petals}<div class="tr3d"><div class="trspin">${layers}</div></div><h2>🎉 बधाई हो! 🎉</h2><p>आपने अंतिम लेवल पार कर लिया है।</p><button type="button">आगे बढ़ें</button>`;
-        box.querySelector('button').addEventListener('click', () => box.remove());
+        box.querySelector('button').textContent = 'स्कॉलरशिप क्लेम करें';
+        box.querySelector('button').addEventListener('click', () => { box.remove(); openClaim(); });
         document.body.appendChild(box);
         playWinnerSound();
       }
@@ -2080,10 +2081,11 @@ if (muted) icon.insertAdjacentHTML('beforeend', '<path class="mute-line" d="M3 3
 if (img && navigator.canShare) {
 const bytes = Uint8Array.from(atob(img.split(',')[1]), c => c.charCodeAt(0));
 const withImg = { files: [new File([bytes], 'qbank.jpg', { type: 'image/jpeg' })], text: [data.text, data.url].filter(Boolean).join('\n') };
-if (navigator.canShare(withImg)) { await navigator.share(withImg); return; }
+if (navigator.canShare(withImg)) { await navigator.share(withImg); countShare(); return; }
 }
-if (navigator.share) { await navigator.share(data); return; }
+if (navigator.share) { await navigator.share(data); countShare(); return; }
           await navigator.clipboard.writeText([data.text, data.url].filter(Boolean).join(' '));
+          countShare();
           toast('संदेश कॉपी हो गया', 'ok');
         } catch (e) {
           if (e.name !== 'AbortError') pfShowInfo([data.text, data.url].filter(Boolean).join('\n') + '\n\nऊपर का संदेश कॉपी करके भेजें।');
@@ -4238,7 +4240,7 @@ toast(/wrong-password|invalid-credential|invalid-login/.test(x.code || x.message
       // ===== SERVER (Firebase) =====
 // Firebase Console > Project settings > Web app से अपनी config यहाँ चिपकाएँ
 const FIREBASE_CONFIG = { apiKey: 'AIzaSyCQ7IHnNV6fJDQphL8Fi9c5xrD-aVz-IcU', authDomain: 'qbank-a7ac4.firebaseapp.com', projectId: 'qbank-a7ac4', appId: '1:163804420409:web:1e8c280e61153725b130e8' };
-const CONTENT = ['customSubjects','coinSettings','scholarshipDesc','levelSettings','testSettings','customTests','questions','notices','liveAd','ads','testConfig','chatSettings','adResetAt','referSettings','levelRules'];
+const CONTENT = ['customSubjects','coinSettings','scholarshipDesc','levelSettings','testSettings','customTests','questions','notices','liveAd','ads','testConfig','chatSettings','adResetAt','referSettings','levelRules','claimSettings'];
 var auth, db, cloud = { role: null, uid: null, timer: null, sent: {}, subs: [], signing: false };
 if (window.firebase && !FIREBASE_CONFIG.apiKey.startsWith('PASTE')) {
   firebase.initializeApp(FIREBASE_CONFIG); auth = firebase.auth(); db = firebase.firestore();
@@ -5140,7 +5142,7 @@ function studentExtras() {
   const st = state.students.find(x => x.uid === cloud.uid); if (!st) return;
   let changed = false, installed = matchMedia('(display-mode: standalone)').matches;
   try { installed = installed || localStorage.getItem(INSTALL_KEY) === '1'; } catch (e) {}
-  if (installed && !st.installed) { st.installed = true; changed = true; }
+  if (installed && !st.installed) { st.installed = true; st.installedAt = Date.now(); changed = true; }
   const c = referCfg(), joined = state.students.filter(x => x.ref === st.uid).length;
   const used = st.refUsed || 0, times = Math.floor((joined - used) / c.need);
   if (c.on && times > 0) {
@@ -5151,7 +5153,124 @@ function studentExtras() {
     toast(`+${amount} QCoins शेयर इनाम मिला!`, 'ok'); changed = true;
   }
   if (changed) saveState();
+  remindStudent();
 }
+/* इंस्टॉल/शेयर सूची और स्कॉलरशिप क्लेम */
+function claimCfg() { return { on: true, need: 5, mode: 'share', emailReq: true, amount: '', ...(state.claimSettings || {}) }; }
+function joinedBy(st) { return state.students.filter(x => st.uid && (x.refBy === st.uid || x.ref === st.uid)).length; }
+const CLAIM_STATUS = { pending: '⏳ जाँच बाकी', approved: '✅ वेरीफाइड, भुगतान बाकी', rejected: '❌ अस्वीकार', paid: '💰 भुगतान हो गया' };
+// जो काम बाकी है उसकी याद चैट में (2 घंटे में अधिकतम एक)
+function remindStudent() {
+  if (cloud.role !== 'student') return;
+  const st = state.students.find(x => x.uid === cloud.uid); if (!st) return;
+  const todo = {
+    fav: [!(st.favTests || []).length, 'आपने अभी तक अपनी फेवरेट टेस्ट लिस्ट नहीं बनाई है, लाइव टेस्ट में अपनी पसंद के टेस्ट पर हार्ट (♡) पर क्लिक कर आप अपनी फेवरेट टेस्ट लिस्ट बना सकते हैं।'],
+    test: [!st.attemptsCount, 'आपने अभी तक कोई टेस्ट नहीं दिया है। आज ही अपना पहला टेस्ट देकर तैयारी जाँचें।'],
+    own: [!(st.selfTests || []).length, 'आपने अभी तक अपना कोई टेस्ट नहीं बनाया है। अपनी पसंद का टेस्ट बनाकर अभ्यास करें।'],
+    photo: [!st.dp, 'आपने अभी तक अपनी प्रोफ़ाइल फ़ोटो नहीं लगाई है। प्रोफ़ाइल में जाकर फ़ोटो लगाएँ।'],
+    email: [!!auth?.currentUser && !auth.currentUser.emailVerified, 'आपका ईमेल अभी वेरीफाई नहीं हुआ है। अकाउंट सुरक्षित रखने के लिए इसे वेरीफाई करें।'],
+    install: [!st.installed, 'आपने अभी तक Q Bank ऐप इंस्टॉल नहीं की है। इंस्टॉल करें और एक टैप में खोलें।'],
+    share: [!st.shares, 'आपने अभी तक Q Bank किसी दोस्त को शेयर नहीं की है। प्रोफ़ाइल में "शेयर" से भेजें।'],
+    claim: [claimCfg().on && (st.clearedLevels || []).includes(10) && (!st.claim || st.claim.status === 'rejected'), 'आपने लेवल 10 क्लियर कर लिया है, पर स्कॉलरशिप क्लेम पूरा नहीं किया। प्रोफ़ाइल में "स्कॉलरशिप क्लेम" खोलें।']
+  };
+  const mineR = d => String(d.id).startsWith('d_remind_') && String(d.roll) === String(st.roll);
+  const before = state.doubts.length;
+  // पूरे हो चुके काम की याद हटाएँ
+  state.doubts = state.doubts.filter(d => !mineR(d) || todo[String(d.id).split('_')[2]]?.[0]);
+  let changed = state.doubts.length !== before;
+  const pending = Object.keys(todo).filter(k => todo[k][0] && k !== st.lastRemind);
+  if (pending.length && Date.now() - (st.remindAt || 0) > 2 * 36e5) {
+    const k = pending[Math.floor(Math.random() * pending.length)];
+    state.doubts = state.doubts.filter(d => !mineR(d));
+    state.doubts.unshift({ id: `d_remind_${k}_${Date.now()}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply: `${st.name} जी, ${todo[k][1]}`, time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
+    st.remindAt = Date.now(); st.lastRemind = k; changed = true;
+  }
+  if (changed) saveState();
+}
+new MutationObserver(() => {
+  const chat = document.getElementById('screen-st-chat');
+  if (chat.classList.contains('active') && cloud.role === 'student') { remindStudent(); renderStChat(); }
+}).observe(document.getElementById('screen-st-chat'), { attributes: true, attributeFilter: ['class'] });
+function countShare() {
+  if (cloud.role !== 'student') return;
+  const st = currentStudent(); st.shares = (st.shares || 0) + 1; st.lastShare = Date.now(); saveState();
+  if (document.getElementById('claimBox')) openClaim();
+}
+window.addEventListener('appinstalled', () => setTimeout(studentExtras, 100));
+function openClaim(emailOk) {
+  const st = currentStudent(), c = claimCfg(), cl = st.claim;
+  const old = document.getElementById('claimBox'), typed = old?.querySelector('#clUpi')?.value, qrKeep = old?._qr;
+  old?.remove();
+  const box = document.createElement('div');
+  box.id = 'claimBox'; box._qr = qrKeep || cl?.qr || '';
+  const btn = 'type="button" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white font-extrabold"';
+  const have = c.mode === 'joined' ? joinedBy(st) : (st.shares || 0);
+  const verified = emailOk || !c.emailReq || !!auth?.currentUser?.emailVerified;
+  let body;
+  if (!(st.clearedLevels || []).includes(10)) body = '<p>क्लेम करने के लिए पहले लेवल 10 क्लियर करें।</p>';
+  else if (cl && cl.status !== 'rejected') body = `<p class="font-extrabold">${CLAIM_STATUS[cl.status] || CLAIM_STATUS.pending}</p><p>UPI: ${esc(cl.upi || 'QR भेजा गया')}</p>`;
+  else if (!c.on) body = '<p>स्कॉलरशिप क्लेम अभी बंद है।</p>';
+  else if (have < c.need) body = `<p class="font-bold">चरण 1: ${c.mode === 'joined' ? `आपके लिंक से ${c.need} दोस्त खाता बनाएँ` : `कम से कम ${c.need} लोगों को ऐप शेयर करें`}</p><p class="text-lg font-extrabold">${have} / ${c.need}</p><button id="clShare" ${btn}>📤 ऐप शेयर करें</button>`;
+  else if (!verified) body = `<p class="font-bold">चरण 2: अपना ईमेल वेरीफाई करें</p><p>${esc(auth?.currentUser?.email || '')}</p><button id="clSend" ${btn}>वेरीफिकेशन लिंक भेजें</button><button id="clCheck" ${btn}>मैंने वेरीफाई कर लिया</button>`;
+  else body = `${cl ? '<p class="text-rose-700 font-bold">पिछला क्लेम अस्वीकार हुआ। जानकारी सुधार कर दोबारा भेजें।</p>' : ''}<p class="font-bold">चरण 3: भुगतान की जानकारी (UPI ID या QR)</p><input id="clUpi" placeholder="name@bank" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" value="${esc(typed ?? cl?.upi ?? '')}"><label class="block">या QR कोड की फ़ोटो<input id="clQr" type="file" accept="image/*" class="w-full mt-1"></label><img id="clPrev" alt="आपका QR" class="w-40 mx-auto ${box._qr ? '' : 'hidden'}"><button id="clSubmit" ${btn}>क्लेम भेजें</button>`;
+  box.innerHTML = `<div class="bg-white text-slate-900 rounded-2xl p-4 w-full max-w-sm space-y-2.5 text-sm text-center" style="max-height:90vh;overflow:auto"><h3 class="text-base font-extrabold">🎓 स्कॉलरशिप क्लेम</h3>${c.amount ? `<p>राशि: <b>${esc(c.amount)}</b></p>` : ''}${body}<button type="button" id="clClose" class="text-slate-500 font-bold">बंद करें</button></div>`;
+  box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px';
+  document.body.appendChild(box);
+  const q = i => box.querySelector('#' + i);
+  if (box._qr && q('clPrev')) q('clPrev').src = box._qr;
+  q('clClose').onclick = () => box.remove();
+  if (q('clShare')) q('clShare').onclick = () => document.getElementById('pfShare').click();
+  if (q('clSend')) q('clSend').onclick = async () => { try { await auth.currentUser.sendEmailVerification(); toast('लिंक ईमेल पर भेज दिया है', 'ok'); } catch (e) { toast(errText(e), 'err'); } };
+  if (q('clCheck')) q('clCheck').onclick = async () => { try { await auth.currentUser.reload(); if (auth.currentUser.emailVerified) openClaim(true); else toast('ईमेल अभी वेरीफाई नहीं हुआ', 'info'); } catch (e) { toast(errText(e), 'err'); } };
+  if (q('clQr')) q('clQr').onchange = async e => {
+    try {
+      const bmp = await createImageBitmap(e.target.files[0]), k = Math.min(1, 700 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
+      cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+      const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(bmp, 0, 0, cv.width, cv.height);
+      box._qr = cv.toDataURL('image/jpeg', 0.8); q('clPrev').src = box._qr; q('clPrev').classList.remove('hidden');
+    } catch (err) { toast('यह इमेज नहीं खुली', 'err'); }
+  };
+  if (q('clSubmit')) q('clSubmit').onclick = () => {
+    const upi = q('clUpi').value.trim();
+    if (upi && !/^[\w.\-]{2,}@[a-zA-Z][a-zA-Z0-9]+$/.test(upi)) return toast('UPI ID सही नहीं है', 'err');
+    if (!upi && !box._qr) return toast('UPI ID लिखें या QR लगाएँ', 'err');
+    st.claim = { ts: Date.now(), upi, qr: box._qr, status: 'pending', emailVerified: !!auth?.currentUser?.emailVerified };
+    saveState(); openClaim(); toast('क्लेम एडमिन को भेज दिया गया', 'ok');
+  };
+}
+(() => {
+  document.getElementById('pfCerts').insertAdjacentHTML('afterend', '<button type="button" id="pfClaim" class="flex items-center gap-2 p-1.5 rounded-xl border border-amber-300 bg-amber-50 text-left text-[11px] font-bold text-slate-800"><span class="w-7 h-7 flex items-center justify-center shrink-0">🎓</span><span>स्कॉलरशिप क्लेम</span></button>');
+  document.getElementById('pfClaim').onclick = () => openClaim();
+  const screen = document.getElementById('screen-ad-settings');
+  const card = 'class="bg-white rounded-2xl p-3.5 border border-slate-200 mb-3 text-xs"', f = 'class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold"';
+  screen.insertAdjacentHTML('afterbegin', `<details ${card}><summary class="font-extrabold cursor-pointer">🎓 स्कॉलरशिप सेटिंग</summary><form id="claimForm" class="space-y-2 pt-2"><label class="flex justify-between font-bold">क्लेम चालू <input id="csOn" type="checkbox"></label><label class="block">स्कॉलरशिप राशि<input id="csAmount" placeholder="जैसे ₹500" ${f}></label><label class="block">शेयर की शर्त<select id="csMode" ${f}><option value="share">शेयर बटन से शेयर (गिनती)</option><option value="joined">लिंक से खाता बनाने वाले दोस्त (पक्की जाँच)</option></select></label><label class="block">कम से कम कितने<input id="csNeed" type="number" min="5" ${f}></label><label class="flex justify-between font-bold">ईमेल वेरीफिकेशन ज़रूरी <input id="csEmail" type="checkbox"></label><button class="w-full py-2 rounded-xl bg-indigo-700 text-white font-bold">सेव करें</button></form></details><details id="claimAdmin" ${card}><summary class="font-extrabold cursor-pointer">💰 स्कॉलरशिप क्लेम</summary><div class="space-y-2 pt-2"></div></details><details id="trackAdmin" ${card}><summary class="font-extrabold cursor-pointer">📲 इंस्टॉल व शेयर सूची</summary><div class="space-y-1.5 pt-2"></div></details>`);
+  const $ = i => document.getElementById(i), form = $('claimForm');
+  const fill = () => { const c = claimCfg(); $('csOn').checked = c.on; $('csAmount').value = c.amount; $('csMode').value = c.mode; $('csNeed').value = c.need; $('csEmail').checked = c.emailReq; };
+  form.parentElement.addEventListener('toggle', () => { if (form.parentElement.open) fill(); });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    state.claimSettings = { on: $('csOn').checked, amount: $('csAmount').value.trim(), mode: $('csMode').value, need: Math.max(5, Math.floor(+$('csNeed').value) || 5), emailReq: $('csEmail').checked };
+    saveState(); flush(); fill(); toast('सेटिंग सेव हुई', 'ok');
+  });
+  const paint = () => {
+    const list = state.students.filter(x => x.uid), claims = list.filter(x => x.claim).sort((a, b) => b.claim.ts - a.claim.ts);
+    const when = t => t ? new Date(t).toLocaleDateString('hi-IN') : '';
+    $('claimAdmin').querySelector('summary').textContent = `💰 स्कॉलरशिप क्लेम (${claims.filter(x => x.claim.status === 'pending').length} बाकी)`;
+    const b = (uid, to, label) => `<button type="button" data-claim="${esc(uid)}" data-to="${to}" class="px-2.5 py-1 rounded-lg border border-slate-300 font-bold">${label}</button>`;
+    $('claimAdmin').querySelector('div').innerHTML = claims.map(x => { const cl = x.claim, qr = String(cl.qr || ''); return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1"><p><b>${esc(x.name)}</b> • ${esc(x.email || '')} • ${when(cl.ts)}</p><p>${CLAIM_STATUS[cl.status] || ''}</p><p>ईमेल वेरीफाइड: ${cl.emailVerified ? 'हाँ' : 'नहीं'} • शेयर: ${Number(x.shares) || 0} • जुड़े दोस्त: ${joinedBy(x)}</p><p style="user-select:all">UPI: <b>${esc(cl.upi || '—')}</b></p>${qr.startsWith('data:image/jpeg;base64,') ? `<img src="${esc(qr)}" alt="QR" class="w-40">` : ''}<div class="flex gap-2">${cl.status === 'pending' ? b(x.uid, 'approved', 'वेरीफाई करें') + b(x.uid, 'rejected', 'अस्वीकार') : ''}${cl.status === 'approved' ? b(x.uid, 'paid', 'भुगतान हो गया') + b(x.uid, 'rejected', 'अस्वीकार') : ''}</div></div>`; }).join('') || '<p>अभी कोई क्लेम नहीं है।</p>';
+    $('trackAdmin').querySelector('div').innerHTML = `<p class="font-bold">इंस्टॉल: ${list.filter(x => x.installed).length} • शेयर करने वाले: ${list.filter(x => x.shares || joinedBy(x)).length}</p>` + list.filter(x => x.installed || x.shares || joinedBy(x)).map(x => `<p class="p-2 rounded-xl bg-slate-50 border border-slate-200"><b>${esc(x.name)}</b><br>इंस्टॉल: ${x.installed ? '✅ ' + when(x.installedAt) : '—'} • शेयर: ${Number(x.shares) || 0} बार ${when(x.lastShare)} • जुड़े दोस्त: ${joinedBy(x)}</p>`).join('');
+  };
+  $('claimAdmin').addEventListener('click', e => {
+    const b = e.target.closest('[data-claim]'); if (!b) return;
+    const uid = b.dataset.claim, to = b.dataset.to;
+    askConfirm('पक्का करें?', CLAIM_STATUS[to], () => {
+      const x = state.students.find(s => s.uid === uid); if (!x?.claim) return;
+      x.claim.status = to; saveState(); flush(); paint();
+    });
+  });
+  ['claimAdmin', 'trackAdmin'].forEach(i => $(i).addEventListener('toggle', () => { if ($(i).open) paint(); }));
+  new MutationObserver(paint).observe(screen, { attributes: true, attributeFilter: ['class'] });
+})();
 function paintShareImg(url) {
   const img = document.getElementById('rfPreview');
   if (url) img.src = url;
