@@ -1,9 +1,4 @@
-const CACHE = 'qbank-v1';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'icon-192.png']))); });
+// इंस्टॉल के लिए सादा service worker: हमेशा इंटरनेट से ताज़ा फ़ाइल लाता है
+self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', e => {
-  const r = e.request;
-  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
-  e.respondWith(fetch(r).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); } return res; })
-    .catch(() => caches.match(r).then(m => m || caches.match('./'))));
-});
+self.addEventListener('fetch', () => {});
