@@ -5680,7 +5680,7 @@ const pickExam = (exam, showNames) => {
   chips.style.display = showNames ? '' : 'none';
   if (showNames) {
     const favs = currentStudent().favTests || [];
-    const names = [...new Set(state.customTests.filter(t => t.exam && isOpenNow(t)).map(t => t.exam))];
+    const names = [...new Set(state.customTests.filter(t => t.exam && isOpenNow(t)).map(t => t.exam).concat('पटवारी', 'REET', 'राजस्थान पुलिस'))];
     chips.innerHTML = names.map(n => {
       const on = favs.includes(`exam:${n}`);
       return `<span class="flex items-center rounded-xl border ${n === exam ? 'bg-indigo-100 border-indigo-600' : 'bg-white border-slate-200'}"><button type="button" data-exam="${esc(n)}" class="pl-3 pr-2 py-2 text-xs font-extrabold text-slate-900">${esc(n)}</button><span data-fav="${esc(`exam:${n}`)}" class="${on ? 'on' : ''}" role="button" aria-label="पसंदीदा">${on ? '♥' : '♡'}</span></span>`;
@@ -5688,9 +5688,47 @@ const pickExam = (exam, showNames) => {
   }
   filterLiveTests();
 };
-chips.addEventListener('click', e => { const b = e.target.closest('[data-exam]'); if (b) pickExam(b.dataset.exam, true); });
-$('liveBtn').addEventListener('click', () => pickExam('', false));
-$('examBtn').addEventListener('click', () => pickExam(list.dataset.exam || '', true));
+// ===== चुनी हुई परीक्षा के 10 टेस्ट (15-15 प्रश्न), क्रम से खुलेंगे =====
+        chips.insertAdjacentHTML('afterend', '<div id="examSeries" class="space-y-2" style="display:none;overflow-y:auto"></div>');
+        const series = $('examSeries');
+        const TESTS = 10, PER = 15;
+        // इस परीक्षा में एडमिन के जोड़े प्रश्न, पुराने पहले (ताकि नए प्रश्न आगे के टेस्ट में जाएँ)
+        const examQids = exam => {
+          const have = new Set(state.questions.map(q => String(q.id)));
+          const ids = [...state.customTests].reverse().filter(t => t.exam === exam && isOpenNow(t)).flatMap(t => (t.qids || []).map(String));
+          return [...new Set(ids)].filter(id => have.has(id));
+        };
+        const testId = (exam, n) => `ex_${exam}_${n}`;
+        const given = (exam, n) => state.attempts.some(a => String(a.roll) === String(currentStudent().roll) && a.ctId === testId(exam, n));
+        const paintSeries = exam => {
+          const ids = examQids(exam);
+          series.innerHTML = Array.from({ length: TESTS }, (_, i) => {
+            const n = i + 1, ready = ids.length >= n * PER, done = given(exam, n), open = ready && (n === 1 || done || given(exam, n - 1));
+            const note = !ready ? 'प्रश्न जल्द जोड़े जाएँगे' : done ? '✅ दे चुके हैं' : open ? `${PER} प्रश्न` : `पहले टेस्ट ${n - 1} दें`;
+            return `<div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs ${open ? 'bg-white border-indigo-200' : 'bg-slate-50 border-slate-200'}"><div class="min-w-0"><b>${esc(exam)} टेस्ट ${n}</b><p class="text-slate-500">${note}</p></div><button type="button" data-ex="${n}" ${open ? '' : 'disabled'} class="px-3 py-2 rounded-xl font-extrabold ${open ? 'bg-indigo-700 text-white' : 'bg-slate-200 text-slate-500'}">${!open ? '🔒' : done ? 'दोबारा दें' : 'टेस्ट दें'}</button></div>`;
+          }).join('');
+        };
+        const showSeries = exam => {
+          const on = !!exam;
+          series.style.display = on ? '' : 'none';
+          list.style.display = $('stLiveSearch').style.display = on ? 'none' : '';
+          $('examBtn').textContent = on ? `🎯 ${exam} ▾` : '🎯 परीक्षा वार टेस्ट';
+          if (on) { chips.style.display = 'none'; paintSeries(exam); fitSeries(); }
+        };
+        const fitSeries = () => requestAnimationFrame(() => { if (series.offsetParent) series.style.maxHeight = Math.max(120, innerHeight - series.getBoundingClientRect().top - $('studentNav').offsetHeight - 14) + 'px'; });
+        series.addEventListener('click', e => {
+          const b = e.target.closest('[data-ex]');
+          if (!b || b.disabled) return;
+          const exam = list.dataset.exam, n = Number(b.dataset.ex);
+          const qids = examQids(exam).slice((n - 1) * PER, n * PER);
+          startExam('ALL', { id: testId(exam, n), exam, title: `${exam} टेस्ट ${n}`, qids, qCount: PER });
+        });
+        // टेस्ट देकर होम पर लौटते ही अगला ताला खुले
+        new MutationObserver(() => { if (home.classList.contains('active') && series.style.display !== 'none') { paintSeries(list.dataset.exam); fitSeries(); } }).observe(home, { attributes: true, attributeFilter: ['class'] });
+        chips.addEventListener('click', e => { const b = e.target.closest('[data-exam]'); if (b) { pickExam(b.dataset.exam, true); showSeries(b.dataset.exam); } });
+$('liveBtn').addEventListener('click', () => { pickExam('', false); showSeries(''); });
+// परीक्षा बटन पर हमेशा सभी परीक्षाओं की सूची खुले
+        $('examBtn').addEventListener('click', () => { pickExam(list.dataset.exam || '', true); series.style.display = list.style.display = $('stLiveSearch').style.display = 'none'; });
 pickExam('', false);
   const fit = () => { if (home.classList.contains('active') && list.offsetParent) list.style.maxHeight = Math.max(120, innerHeight - list.getBoundingClientRect().top - $('studentNav').offsetHeight - 14) + 'px'; };
   new MutationObserver(() => requestAnimationFrame(fit)).observe(home, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
