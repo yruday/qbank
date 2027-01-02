@@ -2663,7 +2663,8 @@ function filterLiveTests() {
         const q = document.getElementById('stLiveSearch').value.trim().toLowerCase();
         let shown = 0;
         document.querySelectorAll('[data-start-ct]').forEach(btn => {
-          const match = btn.querySelector('div').textContent.toLowerCase().includes(q);
+          const exam = document.getElementById('stLiveTestsList').dataset.exam;
+          const match = btn.querySelector('div').textContent.toLowerCase().includes(q) && (!exam || state.customTests.find(t => t.id === btn.dataset.startCt)?.exam === exam);
           btn.classList.toggle('hidden', !match);
           if (match) shown++;
         });
@@ -3146,19 +3147,6 @@ const selected = mix(picked).map(q => {
       }).observe(document.getElementById('screen-ad-tests'), { attributes: true, attributeFilter: ['class'] });
 
       const isOpenNow = t => t.status === 'Live' && (!t.start || Date.now() >= Date.parse(t.start)) && (!t.end || Date.now() <= Date.parse(t.end));
-      document.getElementById('screen-st-chat').insertAdjacentHTML('beforebegin', '<section id="screen-st-exams" class="screen"><b class="block text-sm">🎯 परीक्षा वार टेस्ट</b><div id="examCards" class="space-y-2"></div></section>');
-      function paintExamCards() {
-        const favs = currentStudent().favTests || [], byExam = {};
-        state.customTests.filter(t => t.exam && isOpenNow(t)).forEach(t => (byExam[t.exam] = byExam[t.exam] || []).push(t));
-        document.getElementById('examCards').innerHTML = Object.entries(byExam).map(([exam, tests]) => {
-          const on = favs.includes(`exam:${exam}`);
-          return `<details class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm text-xs">
-            <summary class="flex items-center justify-between gap-2 cursor-pointer"><span class="font-extrabold">${esc(exam)} <span class="text-slate-500 font-semibold">(${tests.length} टेस्ट)</span></span><span data-fav="${esc(`exam:${exam}`)}" class="${on ? 'on' : ''}" role="button" aria-label="पसंदीदा">${on ? '♥' : '♡'}</span></summary>
-            ${tests.map(t => `<button type="button" data-run="${esc(t.id)}" class="w-full text-left mt-2 p-2.5 rounded-xl bg-indigo-700 text-white font-bold">${esc(t.title)} • ${Number(t.qCount)} प्रश्न</button>`).join('')}
-          </details>`;
-        }).join('') || '<p class="text-xs text-slate-500">अभी कोई परीक्षा टेस्ट उपलब्ध नहीं है।</p>';
-      }
-
       // ===== कमज़ोर टॉपिक रिपोर्ट =====
       const WEAK_TESTS = 10; // पुराने रुझान के लिए पिछले कितने टेस्ट देखें
       const wt = (hi, en) => document.documentElement.lang === 'en' ? en : hi;
@@ -5677,12 +5665,33 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
 (() => {
   const $ = id => document.getElementById(id), list = $('stLiveTestsList'), home = $('screen-st-home');
   list.before($('stLiveSearch'));
-const liveRow = $('stLiveTestsCount').parentElement;
-liveRow.insertAdjacentHTML('beforebegin', '<div id="examRow" class="flex items-center justify-between gap-2"><button type="button" id="examBtn" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white text-[11px] font-extrabold shrink-0">🎯 परीक्षा वार टेस्ट</button></div>');
-$('examRow').append(liveRow);
-liveRow.style.marginLeft = 'auto';
-$('stLiveTestsCount').style.marginRight = '0';
-$('examBtn').addEventListener('click', () => { showScreen('screen-st-exams'); paintExamCards(); });
+const liveRow = $('stLiveTestsCount').parentElement, count = $('stLiveTestsCount');
+const tabClass = on => `flex items-center justify-center gap-1.5 w-full h-10 rounded-xl border text-xs font-extrabold ${on ? 'bg-indigo-700 border-indigo-700 text-white' : 'bg-white border-indigo-200 text-indigo-800'}`;
+liveRow.insertAdjacentHTML('beforebegin', '<div id="examRow" class="grid grid-cols-2 gap-2"><button type="button" id="liveBtn">🔴 लाइव टेस्ट </button><button type="button" id="examBtn">🎯 परीक्षा वार टेस्ट</button></div><div id="examChips" class="flex flex-wrap gap-2" style="display:none"></div>');
+$('liveBtn').append(count);
+count.style.margin = '0';
+liveRow.style.display = 'none';
+const chips = $('examChips');
+// exam खाली = सभी लाइव टेस्ट
+const pickExam = (exam, showNames) => {
+  list.dataset.exam = exam;
+  $('liveBtn').className = tabClass(!showNames);
+  $('examBtn').className = tabClass(showNames);
+  chips.style.display = showNames ? '' : 'none';
+  if (showNames) {
+    const favs = currentStudent().favTests || [];
+    const names = [...new Set(state.customTests.filter(t => t.exam && isOpenNow(t)).map(t => t.exam))];
+    chips.innerHTML = names.map(n => {
+      const on = favs.includes(`exam:${n}`);
+      return `<span class="flex items-center rounded-xl border ${n === exam ? 'bg-indigo-100 border-indigo-600' : 'bg-white border-slate-200'}"><button type="button" data-exam="${esc(n)}" class="pl-3 pr-2 py-2 text-xs font-extrabold text-slate-900">${esc(n)}</button><span data-fav="${esc(`exam:${n}`)}" class="${on ? 'on' : ''}" role="button" aria-label="पसंदीदा">${on ? '♥' : '♡'}</span></span>`;
+    }).join('') || '<p class="text-xs text-slate-500">अभी कोई परीक्षा टेस्ट उपलब्ध नहीं है।</p>';
+  }
+  filterLiveTests();
+};
+chips.addEventListener('click', e => { const b = e.target.closest('[data-exam]'); if (b) pickExam(b.dataset.exam, true); });
+$('liveBtn').addEventListener('click', () => pickExam('', false));
+$('examBtn').addEventListener('click', () => pickExam(list.dataset.exam || '', true));
+pickExam('', false);
   const fit = () => { if (home.classList.contains('active') && list.offsetParent) list.style.maxHeight = Math.max(120, innerHeight - list.getBoundingClientRect().top - $('studentNav').offsetHeight - 14) + 'px'; };
   new MutationObserver(() => requestAnimationFrame(fit)).observe(home, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', fit);
@@ -5733,7 +5742,7 @@ if (id.startsWith('exam:')) {
 }
 st.favTests = next;
       saveState();
-      document.querySelectorAll('#stLiveTestsList [data-fav], #selfList [data-fav], #examCards [data-fav]').forEach(x => (x.classList.toggle('on', st.favTests.includes(x.dataset.fav)), x.textContent = st.favTests.includes(x.dataset.fav) ? '♥' : '♡'));
+      document.querySelectorAll('#stLiveTestsList [data-fav], #selfList [data-fav], #examChips [data-fav]').forEach(x => (x.classList.toggle('on', st.favTests.includes(x.dataset.fav)), x.textContent = st.favTests.includes(x.dataset.fav) ? '♥' : '♡'));
       paintFav(); return;
     }
     const own = e.target.closest('[data-runself]');
