@@ -952,7 +952,8 @@ body.in-chat header{display:none!important}
               <option value="3">सही: D</option>
             </select>
           </div>
-          <textarea id="sqText" rows="2" required placeholder="प्रश्न लिखें..." class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"></textarea>
+          <input id="sqTopic" type="text" placeholder="टॉपिक (जैसे: राजस्थान का भूगोल)" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+<textarea id="sqText" rows="2" required placeholder="प्रश्न लिखें..." class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"></textarea>
           <div class="grid grid-cols-2 gap-2">
             <input id="sqOpt0" type="text" required placeholder="विकल्प A" class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
             <input id="sqOpt1" type="text" required placeholder="विकल्प B" class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
@@ -3083,12 +3084,216 @@ const selected = mix(picked).map(q => {
         if (!st.passDay || today > st.passDay) { st.passDay = today; st.passCount = 0; st.passIds = []; }
         return st.passCount || 0;
       }
+      // ===== परीक्षा वार टेस्ट =====
+      const examCard = 'bg-white rounded-2xl p-3.5 border-2 border-indigo-200 text-xs space-y-2 mb-3';
+      const examInput = 'w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200';
+      const checks = (name, items) => items.map(([v, label]) => `<label class="flex gap-2 py-1"><input type="checkbox" name="${name}" value="${esc(v)}"><span>${esc(label)}</span></label>`).join('');
+
+      function paintExamBuilder() {
+        const screen = document.getElementById('screen-ad-tests');
+        if (!screen.classList.contains('active') || document.getElementById('examBuilder')) return;
+        const count = {};
+        state.questions.forEach(q => { count[qGroup(q)] = (count[qGroup(q)] || 0) + 1; });
+        const exams = [...new Set(state.customTests.map(t => t.exam).filter(Boolean).concat('पटवारी', 'REET', 'राजस्थान पुलिस'))];
+        const list = (title, body) => `<details><summary class="font-bold cursor-pointer py-1">${title}</summary><div class="max-h-48 overflow-y-auto">${body}</div></details>`;
+        screen.insertAdjacentHTML('afterbegin', `<form id="examBuilder" class="${examCard}">
+          <h3 class="text-sm font-extrabold">🎯 परीक्षा वार टेस्ट बनाएँ</h3>
+          <input name="exam" list="examNames" required placeholder="परीक्षा का नाम (जैसे: पटवारी)" class="${examInput}">
+          <datalist id="examNames">${exams.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+          <input name="title" placeholder="नए टेस्ट का नाम" class="${examInput}">
+          ${list('1. विषय / टॉपिक चुनें', checks('group', Object.entries(count).map(([g, n]) => [g, `${g} (${n})`])))}
+          ${list('2. या चुनिंदा प्रश्न चुनें', `<input data-find placeholder="🔍 प्रश्न खोजें" class="${examInput}">` + '<div data-qlist></div>')}
+          ${list('3. पहले से बने टेस्ट इस परीक्षा में जोड़ें', checks('test', state.customTests.map(t => [t.id, t.exam ? `${t.title} (${t.exam})` : t.title])))}
+          <div class="grid grid-cols-2 gap-2">
+            <label>प्रश्न संख्या<input name="count" type="number" min="1" max="200" value="25" class="${examInput}"></label>
+            <label>मिनट<input name="min" type="number" min="1" max="180" value="25" class="${examInput}"></label>
+          </div>
+          <button class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">सेव करें</button>
+        </form>`);
+        const form = document.getElementById('examBuilder');
+        // एक बार में सिर्फ़ 40 प्रश्न बनाएँ; चुने हुए प्रश्न Set में याद रहते हैं
+        const chosen = new Set(), find = form.querySelector('[data-find]'), qlist = form.querySelector('[data-qlist]');
+        const label = q => `${q.question} [${qGroup(q)}]`;
+        const paintList = () => {
+          const t = find.value.trim().toLowerCase();
+          const ticked = [], rest = [];
+          for (const q of state.questions) {
+            if (chosen.has(String(q.id))) ticked.push(q);
+            else if (rest.length < 40 && (!t || label(q).toLowerCase().includes(t))) rest.push(q);
+          }
+          qlist.innerHTML = checks('qid', ticked.concat(rest).map(q => [String(q.id), label(q)])) + '<p class="text-slate-500">और प्रश्नों के लिए खोजें।</p>';
+          qlist.querySelectorAll('input').forEach(i => { i.checked = chosen.has(i.value); });
+        };
+        let wait = 0;
+        find.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(paintList, 200); });
+        find.closest('details').addEventListener('toggle', paintList, { once: true });
+        qlist.addEventListener('change', e => { e.target.checked ? chosen.add(e.target.value) : chosen.delete(e.target.value); });
+        form.chosenQuestions = chosen;
+        form.addEventListener('submit', e => {
+          e.preventDefault();
+          const data = new FormData(form);
+          const exam = data.get('exam').trim(), title = data.get('title').trim();
+          const groups = new Set(data.getAll('group')), picked = form.chosenQuestions, old = new Set(data.getAll('test'));
+          const qids = state.questions.filter(q => groups.has(qGroup(q)) || picked.has(String(q.id))).map(q => String(q.id));
+          if (!exam) return;
+          if (!qids.length && !old.size) { toast('टॉपिक, प्रश्न या टेस्ट चुनें', 'warn'); return; }
+          if (qids.length && !title) { toast('नए टेस्ट का नाम लिखें', 'warn'); return; }
+          state.customTests = state.customTests.map(t => old.has(t.id) ? { ...t, exam } : t);
+          if (qids.length) state.customTests.unshift({ id: `ct_${Date.now()}`, exam, title, subject: 'ALL', status: 'Live', start: '', end: '', level: 0, qids, qCount: Math.min(qids.length, Number(data.get('count')) || 25), durationMin: Number(data.get('min')) || 25 });
+          saveState(); form.remove(); renderAdTests(); paintExamBuilder(); toast(`${exam} के लिए सेव हो गया`, 'ok');
+        });
+      }
+      new MutationObserver(() => {
+        const screen = document.getElementById('screen-ad-tests');
+        // स्क्रीन छोड़ने पर हटाएँ, ताकि अगली बार नई सूची बने
+        if (screen.classList.contains('active')) paintExamBuilder(); else document.getElementById('examBuilder')?.remove();
+      }).observe(document.getElementById('screen-ad-tests'), { attributes: true, attributeFilter: ['class'] });
+
+      function paintStudentExams() {
+        document.getElementById('stExams')?.remove();
+        const now = Date.now(), byExam = {};
+        state.customTests.filter(t => t.exam && t.status === 'Live' && (!t.start || now >= Date.parse(t.start)) && (!t.end || now <= Date.parse(t.end)))
+          .forEach(t => (byExam[t.exam] = byExam[t.exam] || []).push(t));
+        if (!Object.keys(byExam).length) return;
+        document.getElementById('examHubView').insertAdjacentHTML('afterbegin', `<div id="stExams" class="${examCard}"><h3 class="text-sm font-extrabold">🎯 परीक्षा वार टेस्ट</h3>${Object.entries(byExam).map(([exam, tests]) => `
+          <details class="rounded-xl bg-slate-50 p-2"><summary class="font-extrabold cursor-pointer">${esc(exam)} (${tests.length})</summary>${tests.map(t => `
+            <button type="button" data-exam-test="${esc(t.id)}" class="w-full text-left mt-1.5 p-2.5 rounded-xl bg-indigo-700 text-white font-bold">${esc(t.title)} • ${Number(t.qCount)} प्रश्न</button>`).join('')}
+          </details>`).join('')}</div>`);
+        document.querySelectorAll('[data-exam-test]').forEach(b => b.addEventListener('click', () => startExam('ALL', state.customTests.find(t => t.id === b.dataset.examTest))));
+      }
+      const hubBeforeExams = renderExamHub;
+      renderExamHub = function () { hubBeforeExams(); paintStudentExams(); };
+
+      // ===== कमज़ोर टॉपिक रिपोर्ट =====
+      const WEAK_TESTS = 10; // पुराने रुझान के लिए पिछले कितने टेस्ट देखें
+      const wt = (hi, en) => document.documentElement.lang === 'en' ? en : hi;
+
+      // पहले से मौजूद प्रश्नों के टॉपिक: हर विषय में 10 लेवल-1 प्रश्न, फिर लेवल 2-10 के 9 प्रश्न
+      const TOPICS = {
+        'GK': ['भारत सामान्य परिचय|संविधान व राजव्यवस्था', '0000000001011111111'],
+        'Science': ['भौतिक विज्ञान|रसायन विज्ञान|जीव विज्ञान|अंतरिक्ष', '0122230321220102000'],
+        'Maths': ['अंकगणित|बीजगणित|ज्यामिति व त्रिकोणमिति|संख्या पद्धति व प्रायिकता', '0000000122003001032'],
+        'Hindi': ['व्याकरण|शब्द भंडार|साहित्य|लिपि व मुहावरे', '3011100032100002120'],
+        'English': ['Vocabulary|Grammar', '0011111010101101000'],
+        'Computer': ['मूल बातें व हार्डवेयर|सॉफ़्टवेयर|इंटरनेट व नेटवर्क|डेटा व प्रोग्रामिंग', '0000002112012323233'],
+        'History': ['प्राचीन भारत|मध्यकालीन भारत|आधुनिक भारत', '1222100221022222020'],
+        'Geography': ['भारत का भूगोल|विश्व भूगोल व खगोल', '0011110010000010111'],
+        'Reasoning': ['श्रृंखला|वर्गीकरण व सादृश्य|कोडिंग, दिशा व संबंध|गणितीय तर्क', '0000111222003303330'],
+        'Current Affairs': ['महत्वपूर्ण दिवस|विज्ञान व तकनीक|संगठन व आर्थिक घटनाएँ', '0000011212022222222']
+      };
+      const EXPL = {
+        "GK": ["नई दिल्ली में संसद और राष्ट्रपति भवन हैं", "बाघ को 1973 में राष्ट्रीय पशु माना गया", "मोर को 1963 में राष्ट्रीय पक्षी घोषित किया गया", "कमल भारत का राष्ट्रीय पुष्प है", "क्रम: ऊपर केसरिया, बीच में सफ़ेद, नीचे हरा", "\"जन गण मन\" टैगोर की रचना है", "वे 1950 से 1962 तक राष्ट्रपति रहे", "सोमवार से रविवार तक 7 दिन", "भारतीय रुपये का चिह्न ₹ है", "26 नवंबर को अंगीकृत, 26 जनवरी 1950 को लागू", "बरगद लंबी उम्र और फैलाव के लिए जाना जाता है", "डॉ. अंबेडकर को संविधान का मुख्य शिल्पी कहा जाता है", "अनुच्छेद 17 छुआछूत को किसी भी रूप में निषिद्ध करता है", "राज्यसभा स्थायी सदन है, हर 2 साल में एक-तिहाई सदस्य बदलते हैं", "1976 के 42वें संशोधन से भाग IV-A जुड़ा", "मौलिक अधिकार लागू करवाने के लिए सीधे सर्वोच्च न्यायालय जा सकते हैं", "राष्ट्रपति हर 5 साल में वित्त आयोग बनाते हैं", "संसद संविधान के मूल ढाँचे को नहीं बदल सकती", "आठवीं अनुसूची में मान्यता प्राप्त 22 भाषाएँ हैं"],
+        "Science": ["1 न्यूटन बल 1 किग्रा में 1 मी/से² त्वरण देता है", "जल के अणु में 2 हाइड्रोजन और 1 ऑक्सीजन परमाणु हैं", "पौधे धूप, CO₂ और जल से भोजन बनाते हैं", "कोशिकाएँ ऊर्जा बनाने में ऑक्सीजन का उपयोग करती हैं", "हृदय के संकुचन से रक्त पूरे शरीर में जाता है", "बुध सूर्य से पहला ग्रह है", "समुद्र तल के दाब पर जल 100°C पर उबलता है", "मंगल की मिट्टी में लौह ऑक्साइड से लाल रंग है", "पराबैंगनी किरणों से त्वचा विटामिन D बनाती है", "पारा कमरे के तापमान पर द्रव रहता है", "यकृत पित्त बनाता है और सबसे बड़ी ग्रंथि है", "माइटोकॉन्ड्रिया में ATP के रूप में ऊर्जा बनती है", "प्रतिरोध = विभवांतर ÷ धारा, मात्रक ओम", "Na इलेक्ट्रॉन देता है और Cl लेता है", "क्षमता = 1 ÷ फोकस दूरी (मीटर में)", "रक्त हल्का क्षारीय होता है, लगभग 7.35 से 7.45", "प्रकाश तंतु के भीतर बार-बार पूरा परावर्तित होकर आगे बढ़ता है", "यह 0 केल्विन के बराबर है", "1921 का पुरस्कार प्रकाश-विद्युत प्रभाव की व्याख्या के लिए था"],
+        "English": ["Brave and courageous both mean showing no fear", "Hot and cold are opposites", "Child has an irregular plural: children", "Go, went, gone", "She takes the singular verb is", "Use an before a vowel sound", "A noun names a person, place or thing", "Correct order of letters: b-e-a-u-t-i-f-u-l", "Queen is the female form of king", "Big and small are opposites", "Write, wrote, written", "Rapid and swift both mean fast", "Use since with a starting point in time", "Object becomes subject: is + past participle", "The phrase describes something that hardly ever happens", "Neither of takes a singular verb", "Benevolent means kind, while malevolent means wishing harm", "Accommodate has double c and double m", "Ephemeral things last a very short time"],
+        "Computer": ["CPU निर्देशों को प्रोसेस करता है", "कीबोर्ड से डेटा कंप्यूटर के अंदर जाता है", "मॉनिटर परिणाम दिखाता है", "सारी गणना और नियंत्रण CPU करता है", "RAM अस्थायी मेमोरी है, बिजली बंद होने पर खाली हो जाती है", "8 बिट मिलकर 1 बाइट बनाते हैं", "WWW आपस में जुड़े वेब पेजों का तंत्र है", "C से Copy और V से Paste", "Windows हार्डवेयर और प्रोग्राम को संभालता है", "ब्राउज़र वेब पेज लाकर दिखाता है", "बाइनरी माप में 1 KB = 2¹⁰ बाइट", "Linux ऑपरेटिंग सिस्टम है, इसलिए सिस्टम सॉफ़्टवेयर", "HTTP से वेब पेज एक जगह से दूसरी जगह भेजे जाते हैं", "1010 = 8 + 0 + 2 + 0 = 10", "IPv4 में 8-8 बिट के 4 भाग होते हैं", "प्राइमरी की न दोहराई जाती है, न खाली रहती है", "परतें Physical से Application तक हैं", "हर चरण में खोज का दायरा आधा हो जाता है", "SELECT DISTINCT सिर्फ़ अलग-अलग मान देता है"],
+        "History": ["बाबर ने इब्राहिम लोदी को हराया", "15 अगस्त 1947 को अंग्रेज़ी शासन समाप्त हुआ", "महात्मा गांधी को सम्मान से राष्ट्रपिता कहा जाता है", "नेहरू 1947 से 1964 तक प्रधानमंत्री रहे", "शाहजहाँ ने मुमताज़ महल की याद में बनवाया", "लगभग 322 ई.पू. में नंद वंश को हराकर स्थापना की", "कलिंग के रक्तपात के बाद अशोक ने धम्म अपनाया", "आज़ाद हिंद फ़ौज के लिए यह नारा दिया", "13 अप्रैल 1919 को अमृतसर में गोलीबारी हुई", "1526 में पानीपत जीतकर बाबर ने स्थापना की", "हड़प्पा के लोग ताँबे और काँसे का उपयोग करते थे", "अंग्रेज़ों ने मीर क़ासिम और उसके सहयोगियों को हराया", "पहला अधिवेशन बंबई में हुआ", "क्लाइव ने सिराजुद्दौला को हराया", "अहमद शाह अब्दाली ने मराठों को हराया", "1793 में बंगाल में लागू हुआ", "1837 में प्रिंसेप ने ब्राह्मी लिपि पढ़ी", "इसके बाद सविनय अवज्ञा आंदोलन स्थगित हुआ", "हरिषेण समुद्रगुप्त के दरबारी कवि थे"],
+        "Geography": ["2000 में मध्य प्रदेश के विभाजन के बाद राजस्थान सबसे बड़ा", "गोवा का क्षेत्रफल लगभग 3,702 वर्ग किमी है", "प्रशांत महासागर सबसे बड़ा और सबसे गहरा है", "एशिया क्षेत्रफल और जनसंख्या दोनों में सबसे बड़ा है", "एवरेस्ट की ऊँचाई लगभग 8,849 मीटर है", "पृथ्वी पश्चिम से पूर्व घूमती है", "थार का बड़ा हिस्सा पश्चिमी राजस्थान में है", "गंगोत्री हिमनद के गोमुख से भागीरथी निकलती है", "चंद्रमा पृथ्वी की परिक्रमा करता है", "हिंद महासागर का नाम भारत पर पड़ा है", "गुजरात की तटरेखा राज्यों में सबसे लंबी है", "गुजरात से मिज़ोरम तक 8 राज्य", "गोदावरी लगभग 1,465 किमी लंबी है", "लंबाई और बड़े बेसिन के कारण यह नाम मिला", "मारियाना खाई प्रशांत महासागर में है", "यह देशांतर प्रयागराज के पास मिर्ज़ापुर से गुज़रता है", "ओज़ोन पराबैंगनी किरणों को रोकती है", "यह ऑस्ट्रेलिया के उत्तर-पूर्वी तट पर है", "कांगो नदी विषुवत रेखा को दो बार काटती है"],
+        "Current Affairs": ["संयुक्त राष्ट्र ने 2014 में यह दिवस घोषित किया", "1972 के स्टॉकहोम सम्मेलन से जुड़ा दिवस", "1928 में रमन प्रभाव की खोज की याद में", "डॉ. राधाकृष्णन का जन्मदिन", "1949 में इसी दिन हिंदी राजभाषा स्वीकार हुई", "ISRO भारत की अंतरिक्ष एजेंसी है", "23 अगस्त 2023 को दक्षिणी ध्रुव के पास उतरा", "शिखर सम्मेलन सितंबर 2023 में नई दिल्ली में हुआ", "UPI से बैंक खातों के बीच तुरंत भुगतान होता है", "महासभा और सचिवालय न्यूयॉर्क में हैं", "मीठे जल के महत्व के लिए मनाया जाता है", "WHO की स्थापना 1948 में हुई", "RBI की स्थापना 1935 में हुई", "1 जनवरी 2015 को योजना आयोग की जगह बना", "SEBI निवेशकों के हितों की रक्षा करता है", "101वें संविधान संशोधन से रास्ता बना", "अनुच्छेद 148 के तहत नियुक्ति होती है", "नीदरलैंड के हेग में पीस पैलेस में है", "1 जनवरी 1995 को GATT की जगह आया"],
+        'Maths': ['15 + 20 = 35, फिर 35 + 7 = 42', '100 - 40 = 60, फिर 60 - 6 = 54', '8 को 7 बार जोड़ने पर 56', '12 × 8 = 96, इसलिए भागफल 12', '25 × 25 = 625', '9 × 9 = 81', '10% यानी दसवाँ भाग: 200 ÷ 10 = 20', '4x = 20, इसलिए x = 5', 'किसी भी त्रिभुज के कोणों का योग दो समकोण होता है', 'परिमाप = 4 × भुजा = 4 × 5', '12 × 15 = 12 × 10 + 12 × 5 = 180', '10% = 24 और 5% = 12, कुल 36', '12 = 2²×3, 18 = 2×3², LCM = 2²×3² = 36', 'ब्याज = 5000 × 8 × 3 ÷ 100 = 1200', '72 किमी/घंटा = 20 मी/से, 10 सेकंड में 200 मीटर', '(x-2)(x-3) = 0, इसलिए x = 2 या 3', 'एक दिन का काम 1/12 + 1/24 = 1/8, इसलिए 8 दिन', 'log₁₀1000 = 3 और log₂8 = 3, योग 6', 'sin 30° = cos 60° = 1/2, इसलिए 1/4 + 1/4 = 1/2'],
+        'Reasoning': ['अंतर 4, 6, 8 हैं, अगला 10: 20 + 10', 'हर बार 2 जुड़ता है', 'हर पद पिछले का दोगुना है', 'हर बार एक अक्षर छूटता है', 'आलू सब्ज़ी है, बाकी विकल्पों के समूह से अलग', 'कुर्सी फ़र्नीचर है, बाकी विकल्पों के समूह से अलग', 'पुस्तक पढ़ने के काम आती है, कलम लिखने के', 'हर अक्षर एक आगे: D→E, O→P, G→H', 'उत्तर की ओर से दाईं तरफ़ पूर्व होता है', 'पिता के छोटे भाई चाचा, बड़े भाई ताऊ', 'ये वर्ग हैं: 1², 2², 3², 4², अगला 5²', 'हर बार 3 अक्षर आगे: J के बाद M', '3x + 7 = 34, इसलिए 3x = 27, x = 9', '100 ÷ 7 का शेष 2, सोमवार से 2 दिन आगे बुधवार', 'अंतर 2, 4, 8, 16 हैं, अगला 32: 33 + 32', 'घंटे की सुई 105° पर, मिनट की 180° पर, अंतर 75°', '5! = 5×4×3×2×1 = 120', 'कुल 36 में से 6 जोड़ों का योग 7, यानी 1/6', 'अंतर 4, 6, 8, 10, 12 हैं, अगला 14: 42 + 14'],
+        'Hindi': ['हिंदी, संस्कृत और मराठी देवनागरी में लिखी जाती हैं', '"कवि" का मान्य स्त्रीलिंग "कवयित्री" है', 'विलोम यानी उलटा अर्थ', 'नीर, वारि और अंबु जल के पर्याय हैं', 'दिनकर यानी दिन करने वाला', 'आकारांत पुल्लिंग में "आ" का "ए" हो जाता है', 'नाम बताने वाला शब्द संज्ञा है', 'जैसे वह, वे, यह: ये संज्ञा की जगह आते हैं', 'आँख की पुतली जितना प्रिय', '"गोदान" (1936) प्रेमचंद का प्रसिद्ध उपन्यास है', 'अनल, पावक और वह्नि अग्नि के पर्याय हैं', 'पहला पद "यथा" अव्यय है और प्रधान है', 'अ + उ = ओ (गुण संधि)', 'नीला है कंठ जिसका, यानी शिव: तीसरे अर्थ का बोध', 'एक "कनक" सोना और दूसरा धतूरा: शब्द वही, अर्थ अलग', 'तुलसीदास ने इसे अवधी में लिखा', 'आविर्भाव = प्रकट होना, तिरोभाव = लुप्त होना', '"कामायनी" छायावाद का महाकाव्य है', 'अनुप्रास में एक ही वर्ण बार-बार आता है']
+      };
+      const META = new Map();
+      const metaKey = q => `${q.question}|${q.options?.[q.answer]}`;
+      const builtIn = levelOne().concat(higherQuestions());
+      Object.entries(TOPICS).forEach(([subject, [names, codes]]) => {
+        const topics = names.split('|');
+        builtIn.filter(q => q.subject === subject)
+          .forEach((q, i) => META.set(metaKey(q), { topic: topics[codes[i]], explanation: EXPL[subject]?.[i] || '' }));
+      });
+      const topicOf = q => q.topic || META.get(metaKey(q))?.topic || '';
+      const explOf = q => q.explanation || META.get(metaKey(q))?.explanation || '';
+      const qGroup = q => topicOf(q) ? `${q.subject} – ${topicOf(q)}` : q.subject || 'GK';
+
+      function subjectHistory(roll) {
+        const byText = new Map(state.questions.map(q => [q.question, qGroup(q)]));
+        const stats = {};
+        state.attempts.filter(a => String(a.roll) === String(roll) && a.review).slice(0, WEAK_TESTS).forEach(a => a.review.forEach(r => {
+          const s = r.s || byText.get(r.q);
+          if (!s) return;
+          stats[s] = stats[s] || { total: 0, miss: 0 };
+          stats[s].total++;
+          if (!r.ok) stats[s].miss++;
+        }));
+        return stats;
+      }
+
+      // इस टेस्ट की गलतियाँ पहले, फिर पुरानी गलतियाँ, फिर कम देखे गए प्रश्न
+      function startSubjectPractice(subject, justMissed) {
+        const st = currentStudent();
+        const level = st.activeLevel || 1;
+        const old = new Set(st.mistakes || []);
+        const rank = q => justMissed.has(String(q.id)) ? 0 : old.has(String(q.id)) ? 1 : 2;
+        const ids = shuffle(state.questions.filter(q => qGroup(q) === subject && (!q.level || Number(q.level) <= level)))
+          .sort((a, b) => rank(a) - rank(b) || (st.seen?.[a.id] || 0) - (st.seen?.[b.id] || 0))
+          .slice(0, 10).map(q => String(q.id));
+        if (!ids.length) { toast(wt('इस विषय के अभ्यास प्रश्न अभी उपलब्ध नहीं हैं', 'No practice questions for this subject yet'), 'info'); return; }
+        startExam('ALL', { title: `${subject} ${wt('अभ्यास', 'Practice')}`, qids: ids, qCount: ids.length, neg: false, practice: true, self: true });
+      }
+
+      function renderWeakReport(details, info) {
+        const box = document.getElementById('resWeakTopicsBox');
+        const now = {};
+        details.forEach(d => {
+          const s = qGroup(d.q);
+          now[s] = now[s] || { total: 0, wrong: 0, skipped: 0 };
+          now[s].total++;
+          if (d.picked === undefined) now[s].skipped++;
+          else if (!d.ok) now[s].wrong++;
+        });
+        const weak = Object.entries(now)
+          .map(([name, v]) => ({ name, ...v, miss: v.wrong + v.skipped }))
+          .filter(v => v.miss)
+          .sort((a, b) => b.miss - a.miss || b.miss / b.total - a.miss / a.total);
+        box.classList.remove('hidden');
+        if (!weak.length) {
+          box.textContent = wt('🎉 इस टेस्ट में कोई गलती नहीं। अब अगला स्तर या दूसरा विषय आज़माएँ।', '🎉 No mistakes in this test. Try the next level or another subject.');
+          return;
+        }
+        const history = subjectHistory(info.roll);
+        const justMissed = new Set(details.filter(d => !d.ok).map(d => String(d.q.id)));
+
+        const rows = weak.map((v, i) => {
+          const h = history[v.name];
+          const repeated = h && h.total >= 5 && h.total > v.total && h.miss / h.total >= 0.4;
+          const tip = v.skipped > v.wrong
+            ? wt('ज़्यादातर प्रश्न छोड़े गए। पहले इस विषय के मूल तथ्य दोहराएँ।', 'Mostly skipped. Revise the basics of this subject first.')
+            : wt('नीचे उत्तर कुंजी में सही उत्तर पढ़ें, फिर अभ्यास करें।', 'Read the correct answers below, then practise.');
+          return `
+            <div class="pt-2.5 ${i ? 'border-t border-amber-200' : ''}">
+              <div class="flex justify-between gap-2"><span class="font-extrabold">${esc(v.name)}</span><span>${v.total} ${wt('में से', 'questions,')} ${v.miss} ${wt('छूटे/गलत', 'missed')}</span></div>
+              <div class="h-2 mt-1 rounded-full bg-white overflow-hidden"><div class="h-full bg-rose-500" style="width:${Math.round(v.miss / v.total * 100)}%"></div></div>
+              <p class="mt-1 font-medium text-[11px]">${wt('गलत', 'Wrong')}: ${v.wrong} • ${wt('छोड़े', 'Skipped')}: ${v.skipped}. ${tip}</p>
+              ${repeated ? `<p class="text-[11px] text-rose-700">${wt('हाल के टेस्ट में भी कमज़ोर', 'Also weak in recent tests')}: ${h.miss}/${h.total} ${wt('छूटे/गलत', 'missed')}</p>` : ''}
+              <button type="button" data-practice="${i}" class="mt-1.5 w-full py-2 rounded-xl bg-indigo-700 text-white font-bold">${wt(`${esc(v.name)} का अभ्यास टेस्ट शुरू करें`, `Start ${esc(v.name)} practice test`)}</button>
+            </div>`;
+        }).join('');
+
+        const wrong = weak.reduce((t, v) => t + v.wrong, 0);
+        const skipped = weak.reduce((t, v) => t + v.skipped, 0);
+        const tips = [];
+        if (info.timeUp && skipped) tips.push(wt('समय खत्म हो गया। कठिन प्रश्न पर रुकने के बजाय आगे बढ़ें और बाद में लौटें।', 'Time ran out. Move past hard questions and come back later.'));
+        else if (skipped) tips.push(wt('सबमिट करने से पहले छोड़े हुए प्रश्न एक बार फिर देखें।', 'Check skipped questions once more before submitting.'));
+        if (info.negOn && wrong) tips.push(wt('नेगेटिव मार्किंग है, इसलिए सिर्फ़ अंदाज़े से उत्तर न दें।', 'There is negative marking, so avoid blind guesses.'));
+        if (wrong) tips.push(wt('उत्तर चुनने से पहले सभी विकल्प पढ़ें।', 'Read every option before choosing.'));
+        tips.push(wt('गलत हुए प्रश्न अगले दिन दोबारा हल करें।', 'Solve the missed questions again tomorrow.'));
+
+        box.innerHTML = `
+          <h3 class="text-sm font-extrabold">${wt('📊 कमज़ोर टॉपिक रिपोर्ट', '📊 Weak topic report')}</h3>
+          <p class="text-[11px] font-medium mb-1">${wt('सबसे ज़्यादा गलतियों वाला विषय सबसे ऊपर है।', 'The subject with most mistakes is on top.')}</p>
+          <div class="space-y-2.5">${rows}</div>
+          <div class="mt-3 p-2.5 rounded-xl bg-white">
+            <p class="font-extrabold">${wt('और क्या सुधारें', 'What else to improve')}</p>
+            <ul class="list-disc pl-4 mt-1 space-y-1 font-medium text-[11px]">${tips.map(t => `<li>${t}</li>`).join('')}</ul>
+          </div>`;
+        box.querySelectorAll('[data-practice]').forEach(b => b.addEventListener('click', () => startSubjectPractice(weak[Number(b.dataset.practice)].name, justMissed)));
+      }
+
       function submitExam() {
         clearInterval(timerId);
         if (!activeExam) return;
         const qs = getSafeExamQuestions();
         let correct = 0, attempted = 0, wrong = 0;
-        const weakMap = {};
         const details = qs.map(q => {
           const picked = activeExam.answers[String(q.id)];
           if (picked !== undefined) attempted++;
@@ -3096,7 +3301,6 @@ const selected = mix(picked).map(q => {
           if (ok) correct++;
           else {
             if (picked !== undefined) wrong++;
-            weakMap[q.subject || 'GK'] = (weakMap[q.subject || 'GK'] || 0) + 1;
           }
           return { q, picked, ok };
         });
@@ -3162,7 +3366,7 @@ st.todayCount += answered;
         }
 
         state.attempts.unshift({ practice: !!activeExam.practice, limited: !!limitHit, roll: st.roll, student: st.name, subject: `${activeExam.subject} (L${playedLvlId})`, rawSubject: activeExam.subject, ctId: activeExam.ctId, testKey: activeExam.testKey, self: !!activeExam.self, correct, total, pct, ts: Date.now(), time: new Date().toLocaleTimeString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN'), { hour: '2-digit', minute: '2-digit' }), date: new Date().toLocaleDateString((document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN')),
-          review: details.map(d => ({ q: d.q.question, right: d.q.options[d.q.answer], mine: d.picked === undefined ? null : d.q.options[d.picked], ok: d.ok })) });
+          review: details.map(d => ({ s: qGroup(d.q), q: d.q.question, right: d.q.options[d.q.answer], mine: d.picked === undefined ? null : d.q.options[d.picked], ok: d.ok })) });
         // जगह बचाने के लिए हर छात्र के आखिरी 30 टेस्ट के ही उत्तर रखें
         state.attempts.filter(a => String(a.roll) === String(st.roll)).slice(30).forEach(a => { delete a.review; });
         if (earnedCoins > 0) {
@@ -3173,6 +3377,7 @@ st.todayCount += answered;
           else { st.coins = (st.coins || 0) + earnedCoins; st.ledger.unshift(reward); }
         }
         saveState();
+        const timeUp = activeExam.timeLeft === 0;
         activeExam = null;
 
         document.getElementById('examActiveView').classList.add('hidden');
@@ -3182,18 +3387,13 @@ st.todayCount += answered;
         document.getElementById('resMeta').textContent = `प्रतिशत: ${pct}% • सटीकता: ${acc}%`;
         document.getElementById('resCoins').textContent = String(earnedCoins);
 
-        const weakKeys = Object.keys(weakMap);
-        const wBox = document.getElementById('resWeakTopicsBox');
-        if (weakKeys.length) {
-          wBox.textContent = `सुधार के विषय (Weak Topics): ${weakKeys.join(', ')}`;
-          wBox.classList.remove('hidden');
-        } else wBox.classList.add('hidden');
+        renderWeakReport(details, { roll: st.roll, negOn, timeUp });
 
         document.getElementById('resAnswerKey').innerHTML = details.map((d, i) => `
           <div class="p-3 rounded-xl border ${d.ok ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}">
             <p class="text-xs font-bold text-slate-900">${i + 1}. ${esc(d.q.question)}</p>
             <p class="text-[11px] text-emerald-800 mt-1">सही उत्तर: <strong>${LETTERS[d.q.answer]}. ${esc(d.q.options[d.q.answer])}</strong></p>
-            ${d.q.explanation ? `<p class="text-[10.5px] text-slate-600 mt-0.5">${esc(d.q.explanation)}</p>` : ''}
+            ${explOf(d.q) ? `<p class="text-[10.5px] text-slate-600 mt-0.5">${esc(explOf(d.q))}</p>` : ''}
             <button type="button" data-ask="${i}" class="mt-2 px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-[11px] font-extrabold">💬 इस पर डाउट पूछें</button>
 <button type="button" data-report="${i}" class="mt-2 px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-700 text-[11px] font-extrabold">⚠️ प्रश्न गलत है</button>
           </div>
@@ -3259,14 +3459,12 @@ svgBox.style.cursor = 'pointer'; svgBox.title = 'टैप करके चा�
         }
         summary.className = `text-[11px] font-bold leading-relaxed p-2 rounded-xl ${tone}`;
         summary.textContent = msg;
-        document.getElementById('growthSubjectsBox').innerHTML = my.length
-          ? my.slice(0, 5).map(a => `
+        const groups = Object.entries(subjectHistory(st.roll)).map(([name, v]) => [name, Math.round((v.total - v.miss) / v.total * 100), v]).sort((a, b) => a[1] - b[1]);
+        document.getElementById('growthSubjectsBox').innerHTML = groups.map(([name, pct, v]) => `
             <div>
-              <div class="flex justify-between text-[11px] font-bold"><span>${esc(a.subject)}</span><span>${a.pct}%</span></div>
-              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden mt-0.5"><div class="h-full bg-indigo-600 rounded-full" style="width:${a.pct}%"></div></div>
-            </div>
-          `).join('')
-          : '<p class="text-xs text-slate-400">डेटा उपलब्ध नहीं।</p>';
+              <div class="flex justify-between text-[11px] font-bold"><span>${esc(name)}</span><span>${v.total - v.miss}/${v.total} • ${pct}%</span></div>
+              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden mt-0.5"><div class="h-full bg-indigo-600 rounded-full" style="width:${pct}%"></div></div>
+            </div>`).join('') || '<p class="text-xs text-slate-400">डेटा उपलब्ध नहीं।</p>';
         document.getElementById('stGrowthContainer').innerHTML = my.length
           ? my.map(a => `
             <details class="rounded-xl bg-slate-50 border border-slate-200">
@@ -3641,7 +3839,7 @@ paintDashAds();
           editingQId = String(item.id);
           const set = (id, v) => { document.getElementById(id).value = v; };
           set('sqSubject', item.subject); set('sqLevel', item.level || ''); set('sqAnswer', String(item.answer));
-          set('sqText', item.question); set('sqExp', item.explanation || '');
+          set('sqText', item.question); set('sqTopic', topicOf(item)); set('sqExp', explOf(item));
           [0, 1, 2, 3].forEach(n => set('sqOpt' + n, item.options[n] ?? ''));
           document.getElementById('sqCancel').classList.remove('hidden');
           setQbTab('add');
@@ -3658,7 +3856,7 @@ paintDashAds();
       document.getElementById('singleQForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const data = {
-          id: editingQId || `q_${Date.now()}`, level: Number(document.getElementById('sqLevel').value) || 0, subject: document.getElementById('sqSubject').value.trim(),
+          id: editingQId || `q_${Date.now()}`, level: Number(document.getElementById('sqLevel').value) || 0, subject: document.getElementById('sqSubject').value.trim(), topic: document.getElementById('sqTopic').value.trim(),
           question: document.getElementById('sqText').value.trim(),
           options: [document.getElementById('sqOpt0').value.trim(), document.getElementById('sqOpt1').value.trim(), document.getElementById('sqOpt2').value.trim(), document.getElementById('sqOpt3').value.trim()],
           answer: Number(document.getElementById('sqAnswer').value), explanation: document.getElementById('sqExp').value.trim()
@@ -3725,7 +3923,7 @@ paintDashAds();
                 const letter = 'ABCD'.indexOf(String(x?.answer).trim().toUpperCase());
                 const answer = letter >= 0 && String(x.answer).trim() ? letter : Number(x?.answer);
                 if (!x?.question || !Array.isArray(x.options) || x.options.length < 2 || !Number.isInteger(answer) || answer < 0 || answer >= x.options.length) return;
-                good.push({ id: `qb_${Date.now()}_${i}`, level: Number(x.level) || 0, subject: String(x.subject || 'GK').trim(), question: String(x.question), options: x.options.map(String), answer, explanation: x.explanation || '' });
+                good.push({ id: `qb_${Date.now()}_${i}`, level: Number(x.level) || 0, subject: String(x.subject || 'GK').trim(), topic: String(x.topic || '').trim(), question: String(x.question), options: x.options.map(String), answer, explanation: x.explanation || '' });
               });
               addUnique(good, arr.length);
             } else {
@@ -3735,7 +3933,7 @@ paintDashAds();
                 const c = r.map(v => v.trim());
                 const answer = /^[A-D]$/i.test(c[6]) ? 'ABCD'.indexOf(c[6].toUpperCase()) : /^[0-3]$/.test(c[6]) ? Number(c[6]) : -1;
                 if (!c[1] || !c[2] || !c[3] || !c[4] || !c[5] || answer < 0) return;
-                good.push({ id: `qc_${Date.now()}_${i}`, level: Number(c[8]) || 0, subject: c[0] || 'GK', question: c[1], options: c.slice(2, 6), answer, explanation: c[7] || '' });
+                good.push({ id: `qc_${Date.now()}_${i}`, level: Number(c[8]) || 0, subject: c[0] || 'GK', topic: c[9] || '', question: c[1], options: c.slice(2, 6), answer, explanation: c[7] || '' });
               });
               addUnique(good, rows.length);
             }
