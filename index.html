@@ -1558,8 +1558,13 @@ SQL में दोहराव हटाकर परिणाम पाने
         try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
         catch (e) { try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...state, questions: undefined })); } catch (e2) {} }
       }
+      let saveTimer = 0;
+      const saveNow = () => { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; storeLocal(); } };
+      addEventListener('pagehide', saveNow);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
       function saveState() {
-        storeLocal();
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => { saveTimer = 0; storeLocal(); }, 250);
   cloudPush();
       }
       function esc(s) {
@@ -1718,6 +1723,7 @@ sub.classList.toggle('hidden', role !== 'admin');
       function showScreen(id) {
         document.querySelector('.app-header').style.display = id === 'screen-login' ? 'none' : '';
         if (id === 'screen-login') closeAd(null);
+        document.getElementById('appMain').scrollTop = 0;
         document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
         const target = document.getElementById(id);
         if (target) target.classList.add('active');
@@ -1731,22 +1737,20 @@ sub.classList.toggle('hidden', role !== 'admin');
           const g = btn.dataset.go || btn.dataset.drawerGo;
           if (g) btn.classList.toggle('active', g === id);
         });
-        const quick = id === 'screen-st-home' || (id === 'screen-st-exam' && !activeExam);
+        const quick = id === 'screen-st-home' || id === 'screen-st-chat' || (id === 'screen-st-exam' && !activeExam);
         updateHeader();
-        document.getElementById('appMain').scrollTop = 0;
 
         if (id === 'screen-login') showAdminLogin(false);
         if (!quick && (id.startsWith('screen-st-') || id === 'screen-ad-dash')) touchPresence();
         // पहले स्क्रीन दिखे, भारी काम उसके तुरंत बाद
         if (quick) requestAnimationFrame(() => setTimeout(() => {
           if (!document.getElementById(id)?.classList.contains('active') || state.session.role !== 'student') return;
-          if (id === 'screen-st-home') renderStHome(); else renderStExam();
+          if (id === 'screen-st-home') renderStHome(); else if (id === 'screen-st-chat') renderStChat(); else renderStExam();
           touchPresence();
         }));
         else if (id === 'screen-st-exam') renderStExam();
         if (id === 'screen-st-growth') renderStGrowth();
         if (id === 'screen-st-ranks') renderStRanks();
-        if (id === 'screen-st-chat') renderStChat();
         if (id === 'screen-ad-dash') renderAdDash();
         if (id === 'screen-ad-qbank') renderAdQBank();
         if (id === 'screen-ad-students') renderAdStudents();
@@ -2331,16 +2335,21 @@ function adCfg() {
       }
       function showAdMedia(cfg) {
         const box = document.getElementById('adModalMediaBox');
-        const video = '<video class="w-full max-h-48" autoplay muted playsinline controls></video>';
+        const video = '<video class="w-full max-h-48" autoplay playsinline controls></video>';
         const yt = String(cfg.videoUrl).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
         box.innerHTML = cfg.gallery === 'video' ? video
-          : yt ? `<iframe class="w-full h-48" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1" allow="autoplay" title="वीडियो"></iframe>`
+          : yt ? `<iframe class="w-full h-48" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=0&playsinline=1" allow="autoplay" title="वीडियो"></iframe>`
           : cfg.videoUrl ? video
           : (cfg.photo || cfg.mediaUrl) ? `<img src="${esc(cfg.photo || cfg.mediaUrl)}" alt="Ad" class="w-full max-h-48 object-contain" />` : '';
         box.classList.toggle('hidden', !box.innerHTML);
         const el = box.querySelector('video');
         if (el && cfg.gallery === 'video') loadAdVideo(cfg).then(blob => { if (blob && el.isConnected) el.src = URL.createObjectURL(blob); }).catch(() => toast('वीडियो लोड नहीं हुआ', 'err'));
         else if (el) el.src = cfg.videoUrl;
+        // आवाज़ के साथ चलाएँ; फ़ोन रोके तो म्यूट चलाकर पहले टच पर आवाज़ खोलें
+        if (el) el.addEventListener('loadeddata', () => el.play().catch(() => {
+          el.muted = true; el.play().catch(() => {});
+          document.addEventListener('pointerup', () => { if (el.isConnected) { el.muted = false; el.play().catch(() => {}); } }, { once: true });
+        }), { once: true });
       }
       let adTimer = null, adView = null, adClosable = true;
       function closeAd(result) {
@@ -4588,11 +4597,17 @@ let lang = 'hi';
 try { lang = localStorage.getItem('qbank_lang') || 'hi'; } catch (e) {}
 document.documentElement.lang = lang;
 const seenText = new WeakMap();
+const enCache = new Map();
+function toEn(src) {
+if (!/[\u0900-\u097F]/.test(src)) return src;
+if (!enCache.has(src)) enCache.set(src, EN.reduce((t, [hi, en]) => t.split(hi).join(en), src));
+return enCache.get(src);
+}
 function tr(node, key, value, write) {
 const all = seenText.get(node) || {};
 let r = all[key];
 if (!r || r.out !== value) r = { src: value };
-r.out = lang === 'en' ? EN.reduce((t, [hi, en]) => t.split(hi).join(en), r.src) : r.src;
+r.out = lang === 'en' ? toEn(r.src) : r.src;
 all[key] = r; seenText.set(node, all);
 if (r.out !== value) write(r.out);
 }
@@ -4608,7 +4623,12 @@ try { localStorage.setItem('qbank_lang', lang); } catch (e) {}
 document.documentElement.lang = lang;
 translate();
 }));
-new MutationObserver(translate).observe(document.querySelector('.app-shell'), { subtree: true, childList: true, characterData: true });
+// हिंदी में अनुवाद की ज़रूरत नहीं; हर बदलाव पर पूरा पेज जाँचने से ऐप अटकता था
+let trQueued = false;
+new MutationObserver(() => {
+  if (lang !== 'en' || trQueued) return;
+  trQueued = true; requestAnimationFrame(() => { trQueued = false; translate(); });
+}).observe(document.querySelector('.app-shell'), { subtree: true, childList: true, characterData: true });
 translate();
 // ===== v2: WhatsApp चैट, कैंडल चार्ट, दिए गए टेस्ट =====
 Object.assign(CHAT_TOGGLES, { chatTicks: 'ticks', chatEdit: 'edit', chatDel: 'del', chatPhoto: 'photo', chatPdf: 'pdf' });
@@ -5198,10 +5218,11 @@ function remindStudent() {
     st.remindAt = Date.now(); st.lastRemind = k; changed = true;
   }
   if (changed) saveState();
+  return changed;
 }
 new MutationObserver(() => {
   const chat = document.getElementById('screen-st-chat');
-  if (chat.classList.contains('active') && cloud.role === 'student') { remindStudent(); renderStChat(); }
+  if (chat.classList.contains('active') && cloud.role === 'student') { if (remindStudent()) renderStChat(); }
 }).observe(document.getElementById('screen-st-chat'), { attributes: true, attributeFilter: ['class'] });
 function countShare() {
   if (cloud.role !== 'student') return;
@@ -5282,6 +5303,37 @@ function openClaim(emailOk) {
   });
   ['claimAdmin', 'trackAdmin'].forEach(i => $(i).addEventListener('toggle', () => { if ($(i).open) paint(); }));
   new MutationObserver(paint).observe(screen, { attributes: true, attributeFilter: ['class'] });
+})();
+(() => {
+  const screen = document.getElementById('screen-ad-settings'), f = 'class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold"';
+  screen.insertAdjacentHTML('afterbegin', `<details id="bulkBox" class="bg-white rounded-2xl p-3.5 border-2 border-indigo-200 mb-3 text-xs"><summary class="font-extrabold cursor-pointer">⚙️ मुख्य टेस्ट सेटिंग (एक साथ)</summary><form id="bulkForm" class="space-y-2 pt-2" novalidate><label class="flex justify-between font-bold">सभी टेस्ट <input id="bkAll" type="checkbox"></label><div id="bkList" class="space-y-1 p-2 rounded-xl border border-slate-200" style="max-height:220px;overflow:auto"></div><p class="text-slate-500">जो खाना खाली रहेगा, वह नहीं बदलेगा।</p><label class="block">प्रश्नों की संख्या<input id="bkQ" type="number" min="1" ${f}></label><label class="block">समय (मिनट, 0 = बिना सीमा)<input id="bkMin" type="number" min="0" ${f}></label><label class="block">अटेम्प्ट<select id="bkOn" ${f}><option value="">न बदलें</option><option value="1">ON</option><option value="0">OFF</option></select></label><label class="block">कितने अटेम्प्ट (0 = असीमित)<input id="bkMax" type="number" min="0" ${f}></label><button class="w-full py-2.5 rounded-xl bg-indigo-700 text-white font-bold">लागू करें</button></form></details>`);
+  const $ = i => document.getElementById(i), boxes = () => [...$('bkList').querySelectorAll('input')];
+  const fill = () => {
+    const items = [...getAllSubjects().map(x => ['sub', x.key, `विषय: ${x.label}`]), ...(state.customTests || []).map(t => ['ct', t.id, t.title])];
+    $('bkList').innerHTML = items.map(([type, key, title]) => `<label class="flex gap-2"><input type="checkbox" data-type="${type}" value="${esc(key)}"><span>${esc(title)}</span></label>`).join('');
+    $('bkAll').checked = false;
+  };
+  $('bulkBox').addEventListener('toggle', () => { if ($('bulkBox').open) fill(); });
+  $('bkAll').addEventListener('change', () => boxes().forEach(x => x.checked = $('bkAll').checked));
+  $('bkList').addEventListener('change', () => { $('bkAll').checked = boxes().every(x => x.checked); });
+  $('bulkForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const picked = boxes().filter(x => x.checked), num = (id, min) => $(id).value === '' ? null : Math.max(min, Math.floor(+$(id).value) || 0);
+    const change = {}, q = num('bkQ', 1), m = num('bkMin', 0), max = num('bkMax', 0);
+    if (q !== null) change.qCount = q;
+    if (m !== null) change.durationMin = m;
+    if ($('bkOn').value) change.attOn = $('bkOn').value === '1';
+    if (max !== null) change.maxAtt = max;
+    if (!picked.length) return toast('पहले टेस्ट चुनें', 'err');
+    if (!Object.keys(change).length) return toast('कोई बदलाव भरें', 'err');
+    askConfirm('पक्का करें?', `${picked.length} टेस्ट की सेटिंग बदलेगी।`, () => {
+      state.testConfig = state.testConfig || {};
+      const ids = new Set(picked.filter(x => x.dataset.type === 'ct').map(x => x.value));
+      state.customTests = state.customTests.map(t => ids.has(t.id) ? { ...t, ...change } : t);
+      picked.filter(x => x.dataset.type === 'sub').forEach(x => { state.testConfig[x.value] = { ...state.testConfig[x.value], ...change }; });
+      saveState(); flush(); $('bulkForm').reset(); fill(); toast(`${picked.length} टेस्ट अपडेट हुए`, 'ok');
+    });
+  });
 })();
 function paintShareImg(url) {
   const img = document.getElementById('rfPreview');
@@ -5774,5 +5826,6 @@ document.getElementById('stKpiEnroll').closest('button').addEventListener('click
 @keyframes trFall{to{transform:translateY(110vh) rotate(420deg)}}
 </style>
 <style>#stLiveTestsList>*,#doneList>*{content-visibility:auto;contain-intrinsic-size:auto 86px}</style>
+<style>button,[role="button"],label,summary,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}</style>
 </body>
 </html>
