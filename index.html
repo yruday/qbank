@@ -5224,6 +5224,28 @@ new MutationObserver(() => {
   const chat = document.getElementById('screen-st-chat');
   if (chat.classList.contains('active') && cloud.role === 'student') { if (remindStudent()) renderStChat(); }
 }).observe(document.getElementById('screen-st-chat'), { attributes: true, attributeFilter: ['class'] });
+// क्लेम की हर स्थिति की सूचना छात्र की चैट में
+function claimMessage(st, status, reason) {
+  const amt = claimCfg().amount ? ` (${claimCfg().amount})` : '';
+  const text = {
+    pending: `आपका स्कॉलरशिप क्लेम मिल गया है। एडमिन की जाँच के बाद आपको यहीं सूचना मिलेगी।`,
+    approved: `🎉 बधाई हो! आपका अकाउंट वेरीफाई हो गया है और स्कॉलरशिप क्लेम${amt} स्वीकृत कर लिया गया है। भुगतान जल्द भेजा जाएगा।`,
+    rejected: `आपका स्कॉलरशिप क्लेम अस्वीकृत हुआ है। कारण: ${reason} कृपया जानकारी सुधारकर "स्कॉलरशिप क्लेम" से दोबारा भेजें।`,
+    paid: `💰 बधाई हो! आपकी स्कॉलरशिप${amt} भेज दी गई है। अपना UPI खाता जाँच लें। आगे भी इसी तरह मेहनत करते रहें!`
+  }[status];
+  state.doubts.unshift({ id: `d_claim_${status}_${Date.now()}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, fromAdmin: true, text: '', reply: `${st.name} जी, ${text}`, time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
+}
+// क्लेम कहाँ तक पहुँचा: चरण और तारीख
+function claimTracker(cl) {
+  if (!cl) return '';
+  const when = t => t ? new Date(t).toLocaleString('hi-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  const at = cl.at || {}, bad = cl.status === 'rejected', done = { pending: 1, approved: 3, paid: 4, rejected: 1 }[cl.status] || 1;
+  const steps = [['क्लेम भेजा गया', cl.ts], bad ? ['जाँच पूरी: अस्वीकृत', at.rejected] : ['एडमिन की जाँच', at.approved], ['स्वीकृत', at.approved], ['भुगतान भेजा गया', at.paid]];
+  return '<ol class="text-left space-y-1.5">' + (bad ? steps.slice(0, 2) : steps).map(([label, t], i) => {
+    const icon = bad && i === 1 ? '❌' : i < done ? '✅' : i === done ? '⏳' : '⚪';
+    return `<li class="p-2 rounded-xl bg-slate-50 border border-slate-200">${icon} <b>${label}</b>${t && (i < done || bad) ? `<br><span class="text-slate-500">${when(t)}</span>` : ''}</li>`;
+  }).join('') + '</ol>';
+}
 function countShare() {
   if (cloud.role !== 'student') return;
   const st = currentStudent(); st.shares = (st.shares || 0) + 1; st.lastShare = Date.now(); saveState();
@@ -5245,8 +5267,8 @@ function openClaim(emailOk) {
   else if (!c.on) body = '<p>स्कॉलरशिप क्लेम अभी बंद है।</p>';
   else if (have < c.need) body = `<p class="font-bold">चरण 1: ${c.mode === 'joined' ? `आपके लिंक से ${c.need} दोस्त खाता बनाएँ` : `कम से कम ${c.need} लोगों को ऐप शेयर करें`}</p><p class="text-lg font-extrabold">${have} / ${c.need}</p><button id="clShare" ${btn}>📤 ऐप शेयर करें</button>`;
   else if (!verified) body = `<p class="font-bold">चरण 2: अपना ईमेल वेरीफाई करें</p><p>${esc(auth?.currentUser?.email || '')}</p><button id="clSend" ${btn}>वेरीफिकेशन लिंक भेजें</button><button id="clCheck" ${btn}>मैंने वेरीफाई कर लिया</button>`;
-  else body = `${cl ? '<p class="text-rose-700 font-bold">पिछला क्लेम अस्वीकार हुआ। जानकारी सुधार कर दोबारा भेजें।</p>' : ''}<p class="font-bold">चरण 3: भुगतान की जानकारी (UPI ID या QR)</p><input id="clUpi" placeholder="name@bank" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" value="${esc(typed ?? cl?.upi ?? '')}"><label class="block">या QR कोड की फ़ोटो<input id="clQr" type="file" accept="image/*" class="w-full mt-1"></label><img id="clPrev" alt="आपका QR" class="w-40 mx-auto ${box._qr ? '' : 'hidden'}"><button id="clSubmit" ${btn}>क्लेम भेजें</button>`;
-  box.innerHTML = `<div class="bg-white text-slate-900 rounded-2xl p-4 w-full max-w-sm space-y-2.5 text-sm text-center" style="max-height:90vh;overflow:auto"><h3 class="text-base font-extrabold">🎓 स्कॉलरशिप क्लेम</h3>${c.amount ? `<p>राशि: <b>${esc(c.amount)}</b></p>` : ''}${body}<button type="button" id="clClose" class="text-slate-500 font-bold">बंद करें</button></div>`;
+  else body = `${cl ? `<p class="text-rose-700 font-bold">पिछला क्लेम अस्वीकार हुआ।${cl.reason ? ' कारण: ' + esc(cl.reason) : ''} जानकारी सुधार कर दोबारा भेजें।</p>` : ''}<p class="font-bold">चरण 3: भुगतान की जानकारी (UPI ID या QR)</p><input id="clUpi" placeholder="name@bank" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" value="${esc(typed ?? cl?.upi ?? '')}"><label class="block">या QR कोड की फ़ोटो<input id="clQr" type="file" accept="image/*" class="w-full mt-1"></label><img id="clPrev" alt="आपका QR" class="w-40 mx-auto ${box._qr ? '' : 'hidden'}"><button id="clSubmit" ${btn}>क्लेम भेजें</button>`;
+  box.innerHTML = `<div class="bg-white text-slate-900 rounded-2xl p-4 w-full max-w-sm space-y-2.5 text-sm text-center" style="max-height:90vh;overflow:auto"><h3 class="text-base font-extrabold">🎓 स्कॉलरशिप क्लेम</h3>${claimTracker(cl)}${c.amount ? `<p>राशि: <b>${esc(c.amount)}</b></p>` : ''}${body}<button type="button" id="clClose" class="text-slate-500 font-bold">बंद करें</button></div>`;
   box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px';
   document.body.appendChild(box);
   const q = i => box.querySelector('#' + i);
@@ -5268,6 +5290,8 @@ function openClaim(emailOk) {
     if (upi && !/^[\w.\-]{2,}@[a-zA-Z][a-zA-Z0-9]+$/.test(upi)) return toast('UPI ID सही नहीं है', 'err');
     if (!upi && !box._qr) return toast('UPI ID लिखें या QR लगाएँ', 'err');
     st.claim = { ts: Date.now(), upi, qr: box._qr, status: 'pending', emailVerified: !!auth?.currentUser?.emailVerified };
+    claimMessage(st, 'pending');
+    state.doubts.unshift({ id: `d_${Date.now() + 1}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, text: `🎓 मैंने स्कॉलरशिप क्लेम भेजा है। कृपया जाँच करें।${upi ? ' UPI: ' + upi : ' (QR लगाया है)'}`, reply: '', time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
     saveState(); openClaim(); toast('क्लेम एडमिन को भेज दिया गया', 'ok');
   };
 }
@@ -5290,15 +5314,17 @@ function openClaim(emailOk) {
     const when = t => t ? new Date(t).toLocaleDateString('hi-IN') : '';
     $('claimAdmin').querySelector('summary').textContent = `💰 स्कॉलरशिप क्लेम (${claims.filter(x => x.claim.status === 'pending').length} बाकी)`;
     const b = (uid, to, label) => `<button type="button" data-claim="${esc(uid)}" data-to="${to}" class="px-2.5 py-1 rounded-lg border border-slate-300 font-bold">${label}</button>`;
-    $('claimAdmin').querySelector('div').innerHTML = claims.map(x => { const cl = x.claim, qr = String(cl.qr || ''); return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1"><p><b>${esc(x.name)}</b> • ${esc(x.email || '')} • ${when(cl.ts)}</p><p>${CLAIM_STATUS[cl.status] || ''}</p><p>ईमेल वेरीफाइड: ${cl.emailVerified ? 'हाँ' : 'नहीं'} • शेयर: ${Number(x.shares) || 0} • जुड़े दोस्त: ${joinedBy(x)}</p><p style="user-select:all">UPI: <b>${esc(cl.upi || '—')}</b></p>${qr.startsWith('data:image/jpeg;base64,') ? `<img src="${esc(qr)}" alt="QR" class="w-40">` : ''}<div class="flex gap-2">${cl.status === 'pending' ? b(x.uid, 'approved', 'वेरीफाई करें') + b(x.uid, 'rejected', 'अस्वीकार') : ''}${cl.status === 'approved' ? b(x.uid, 'paid', 'भुगतान हो गया') + b(x.uid, 'rejected', 'अस्वीकार') : ''}</div></div>`; }).join('') || '<p>अभी कोई क्लेम नहीं है।</p>';
+    $('claimAdmin').querySelector('div').innerHTML = claims.map(x => { const cl = x.claim, qr = String(cl.qr || ''); return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1"><p><b>${esc(x.name)}</b> • ${esc(x.email || '')} • ${when(cl.ts)}</p><p>${CLAIM_STATUS[cl.status] || ''}</p><p>ईमेल वेरीफाइड: ${cl.emailVerified ? 'हाँ' : 'नहीं'} • शेयर: ${Number(x.shares) || 0} • जुड़े दोस्त: ${joinedBy(x)}</p><p style="user-select:all">UPI: <b>${esc(cl.upi || '—')}</b></p>${qr.startsWith('data:image/jpeg;base64,') ? `<img src="${esc(qr)}" alt="QR" class="w-40">` : ''}${['pending', 'approved'].includes(cl.status) ? '<input data-reason placeholder="अस्वीकार करने का कारण" class="w-full px-3 py-2 rounded-lg border border-slate-300">' : ''}${cl.reason && cl.status === 'rejected' ? `<p>कारण: ${esc(cl.reason)}</p>` : ''}<div class="flex gap-2">${cl.status === 'pending' ? b(x.uid, 'approved', 'वेरीफाई करें') + b(x.uid, 'rejected', 'अस्वीकार') : ''}${cl.status === 'approved' ? b(x.uid, 'paid', 'भुगतान हो गया') + b(x.uid, 'rejected', 'अस्वीकार') : ''}</div></div>`; }).join('') || '<p>अभी कोई क्लेम नहीं है।</p>';
     $('trackAdmin').querySelector('div').innerHTML = `<p class="font-bold">इंस्टॉल: ${list.filter(x => x.installed).length} • शेयर करने वाले: ${list.filter(x => x.shares || joinedBy(x)).length}</p>` + list.filter(x => x.installed || x.shares || joinedBy(x)).map(x => `<p class="p-2 rounded-xl bg-slate-50 border border-slate-200"><b>${esc(x.name)}</b><br>इंस्टॉल: ${x.installed ? '✅ ' + when(x.installedAt) : '—'} • शेयर: ${Number(x.shares) || 0} बार ${when(x.lastShare)} • जुड़े दोस्त: ${joinedBy(x)}</p>`).join('');
   };
   $('claimAdmin').addEventListener('click', e => {
     const b = e.target.closest('[data-claim]'); if (!b) return;
     const uid = b.dataset.claim, to = b.dataset.to;
+    const reason = to === 'rejected' ? b.parentElement.parentElement.querySelector('[data-reason]').value.trim() : '';
+    if (to === 'rejected' && !reason) return toast('अस्वीकार करने का कारण लिखें', 'err');
     askConfirm('पक्का करें?', CLAIM_STATUS[to], () => {
       const x = state.students.find(s => s.uid === uid); if (!x?.claim) return;
-      x.claim.status = to; saveState(); flush(); paint();
+      x.claim.status = to; x.claim.reason = reason; x.claim.at = { ...x.claim.at, [to]: Date.now() }; claimMessage(x, to, /[।.!?]$/.test(reason) ? reason : reason + '।'); saveState(); flush(); paint();
     });
   });
   ['claimAdmin', 'trackAdmin'].forEach(i => $(i).addEventListener('toggle', () => { if ($(i).open) paint(); }));
