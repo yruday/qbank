@@ -1218,10 +1218,6 @@ body.in-chat header{display:none!important}
         <span class="nav-pill"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8m0 0h-5m5 0v5"/></svg></span>
         <span>ग्रोथ</span>
       </button>
-      <button type="button" data-go="screen-st-ranks" class="nav-item">
-        <span class="nav-pill"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4M7 4h10v7a5 5 0 01-10 0V4zM7 6H4v1a4 4 0 003.5 4M17 6h3v1a4 4 0 01-3.5 4"/></svg></span>
-        <span>रैंक</span>
-      </button>
       <button type="button" data-go="screen-st-chat" class="nav-item">
         <span class="nav-pill"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8m-8 4h5m-9 6l2.5-3.5H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v9a2 2 0 002 2h.5L4 20z"/></svg></span>
         <span>चैट</span>
@@ -3149,20 +3145,19 @@ const selected = mix(picked).map(q => {
         if (screen.classList.contains('active')) paintExamBuilder(); else document.getElementById('examBuilder')?.remove();
       }).observe(document.getElementById('screen-ad-tests'), { attributes: true, attributeFilter: ['class'] });
 
-      function paintStudentExams() {
-        document.getElementById('stExams')?.remove();
-        const now = Date.now(), byExam = {};
-        state.customTests.filter(t => t.exam && t.status === 'Live' && (!t.start || now >= Date.parse(t.start)) && (!t.end || now <= Date.parse(t.end)))
-          .forEach(t => (byExam[t.exam] = byExam[t.exam] || []).push(t));
-        if (!Object.keys(byExam).length) return;
-        document.getElementById('examHubView').insertAdjacentHTML('afterbegin', `<div id="stExams" class="${examCard}"><h3 class="text-sm font-extrabold">🎯 परीक्षा वार टेस्ट</h3>${Object.entries(byExam).map(([exam, tests]) => `
-          <details class="rounded-xl bg-slate-50 p-2"><summary class="font-extrabold cursor-pointer">${esc(exam)} (${tests.length})</summary>${tests.map(t => `
-            <button type="button" data-exam-test="${esc(t.id)}" class="w-full text-left mt-1.5 p-2.5 rounded-xl bg-indigo-700 text-white font-bold">${esc(t.title)} • ${Number(t.qCount)} प्रश्न</button>`).join('')}
-          </details>`).join('')}</div>`);
-        document.querySelectorAll('[data-exam-test]').forEach(b => b.addEventListener('click', () => startExam('ALL', state.customTests.find(t => t.id === b.dataset.examTest))));
+      const isOpenNow = t => t.status === 'Live' && (!t.start || Date.now() >= Date.parse(t.start)) && (!t.end || Date.now() <= Date.parse(t.end));
+      document.getElementById('screen-st-chat').insertAdjacentHTML('beforebegin', '<section id="screen-st-exams" class="screen"><b class="block text-sm">🎯 परीक्षा वार टेस्ट</b><div id="examCards" class="space-y-2"></div></section>');
+      function paintExamCards() {
+        const favs = currentStudent().favTests || [], byExam = {};
+        state.customTests.filter(t => t.exam && isOpenNow(t)).forEach(t => (byExam[t.exam] = byExam[t.exam] || []).push(t));
+        document.getElementById('examCards').innerHTML = Object.entries(byExam).map(([exam, tests]) => {
+          const on = favs.includes(`exam:${exam}`);
+          return `<details class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm text-xs">
+            <summary class="flex items-center justify-between gap-2 cursor-pointer"><span class="font-extrabold">${esc(exam)} <span class="text-slate-500 font-semibold">(${tests.length} टेस्ट)</span></span><span data-fav="${esc(`exam:${exam}`)}" class="${on ? 'on' : ''}" role="button" aria-label="पसंदीदा">${on ? '♥' : '♡'}</span></summary>
+            ${tests.map(t => `<button type="button" data-run="${esc(t.id)}" class="w-full text-left mt-2 p-2.5 rounded-xl bg-indigo-700 text-white font-bold">${esc(t.title)} • ${Number(t.qCount)} प्रश्न</button>`).join('')}
+          </details>`;
+        }).join('') || '<p class="text-xs text-slate-500">अभी कोई परीक्षा टेस्ट उपलब्ध नहीं है।</p>';
       }
-      const hubBeforeExams = renderExamHub;
-      renderExamHub = function () { hubBeforeExams(); paintStudentExams(); };
 
       // ===== कमज़ोर टॉपिक रिपोर्ट =====
       const WEAK_TESTS = 10; // पुराने रुझान के लिए पिछले कितने टेस्ट देखें
@@ -5682,6 +5677,12 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
 (() => {
   const $ = id => document.getElementById(id), list = $('stLiveTestsList'), home = $('screen-st-home');
   list.before($('stLiveSearch'));
+const liveRow = $('stLiveTestsCount').parentElement;
+liveRow.insertAdjacentHTML('beforebegin', '<div id="examRow" class="flex items-center justify-between gap-2"><button type="button" id="examBtn" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white text-[11px] font-extrabold shrink-0">🎯 परीक्षा वार टेस्ट</button></div>');
+$('examRow').append(liveRow);
+liveRow.style.marginLeft = 'auto';
+$('stLiveTestsCount').style.marginRight = '0';
+$('examBtn').addEventListener('click', () => { showScreen('screen-st-exams'); paintExamCards(); });
   const fit = () => { if (home.classList.contains('active') && list.offsetParent) list.style.maxHeight = Math.max(120, innerHeight - list.getBoundingClientRect().top - $('studentNav').offsetHeight - 14) + 'px'; };
   new MutationObserver(() => requestAnimationFrame(fit)).observe(home, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', fit);
@@ -5703,7 +5704,7 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
   const paintFav = () => {
     const st = state.session.role === 'student' ? currentStudent() : {};
     const favs = st.favTests || [];
-    const items = [...state.customTests.map(t => [t, 'data-run']), ...(st.selfTests || []).map(t => [t, 'data-runself'])].filter(([t]) => favs.includes(t.id));
+    const items = [...state.customTests.map(t => [t, 'data-run']), ...(st.selfTests || []).map(t => [t, 'data-runself'])].filter(([t]) => !favs.includes(`no:${t.id}`) && (favs.includes(t.id) || (t.exam && isOpenNow(t) && favs.includes(`exam:${t.exam}`))));
     const fav = hubTab === 'fav';
     $('favList').style.display = fav ? '' : 'none';
     $('doneList').style.display = fav ? 'none' : '';
@@ -5716,9 +5717,23 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
     if (h) {
       e.stopPropagation(); e.preventDefault();
       const st = currentStudent(), id = h.dataset.fav, has = (st.favTests || []).includes(id);
-      st.favTests = has ? st.favTests.filter(x => x !== id) : [...(st.favTests || []), id];
+      let next = has ? st.favTests.filter(x => x !== id) : [...(st.favTests || []), id];
+const examOf = t => t.exam && `exam:${t.exam}`;
+if (id.startsWith('exam:')) {
+  // परीक्षा पर दिल बदलने से उसके अलग-अलग हटाए गए टेस्ट फिर शामिल होंगे
+  const own = new Set(state.customTests.filter(t => examOf(t) === id).map(t => `no:${t.id}`));
+  next = next.filter(x => !own.has(x));
+} else {
+  const t = state.customTests.find(x => x.id === id), viaExam = t && next.includes(examOf(t));
+  const hidden = next.includes(`no:${id}`);
+  const removing = h.closest('#favList') || (has && !hidden);
+  next = next.filter(x => x !== id && x !== `no:${id}`);
+  if (removing) { if (viaExam) next.push(`no:${id}`); }
+  else next.push(id);
+}
+st.favTests = next;
       saveState();
-      document.querySelectorAll('#stLiveTestsList [data-fav], #selfList [data-fav]').forEach(x => (x.classList.toggle('on', st.favTests.includes(x.dataset.fav)), x.textContent = st.favTests.includes(x.dataset.fav) ? '♥' : '♡'));
+      document.querySelectorAll('#stLiveTestsList [data-fav], #selfList [data-fav], #examCards [data-fav]').forEach(x => (x.classList.toggle('on', st.favTests.includes(x.dataset.fav)), x.textContent = st.favTests.includes(x.dataset.fav) ? '♥' : '♡'));
       paintFav(); return;
     }
     const own = e.target.closest('[data-runself]');
@@ -5728,8 +5743,8 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
   }, true);
 
   const nav = $('studentNav'), test = nav.querySelector('[data-go="screen-st-exam"]');
-  $('stLiveTestsCount').insertAdjacentHTML('afterend', '<button type="button" id="makeOwnTest" class="ml-auto px-2.5 py-1.5 rounded-lg bg-indigo-700 text-white text-[11px] font-extrabold">＋ स्वयं टेस्ट बनाएँ</button>');
-  $('makeOwnTest').addEventListener('click', () => { showScreen('screen-st-mine'); renderExamHub(); paintFav(); });
+  nav.querySelector('[data-go="screen-st-growth"]').insertAdjacentHTML('beforebegin', '<button type="button" id="makeOwnTest" data-go="screen-st-mine" class="nav-item" aria-label="स्वयं टेस्ट बनाएँ" title="स्वयं टेस्ट बनाएँ"><span class="nav-pill" style="background:#4338ca;color:#fff;font-size:24px;line-height:1">+</span></button>');
+$('makeOwnTest').addEventListener('click', () => { showScreen('screen-st-mine'); renderExamHub(); paintFav(); });
   test.addEventListener('click', () => { hubTab = 'fav'; paintFav(); });
   $('tabFav').addEventListener('click', () => { hubTab = 'fav'; paintFav(); });
   done.addEventListener('click', () => { hubTab = 'done'; paintFav(); });
