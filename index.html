@@ -2778,7 +2778,7 @@ document.getElementById('stLiveSearch').classList.toggle('hidden', !liveTests.le
     state.customTests.filter(t => t.status === 'Live' && !m.tests.includes(t.id) && Number(String(t.id).split('_')[1]) > since).forEach(t => { m.tests.push(t.id); send('test', `📝 नया टेस्ट आ गया है: "${t.title}"। टेस्ट टैब में जाकर अभी दें।`); });
     if (!changed) return;
     saveState();
-    if ($('screen-st-chat').classList.contains('active')) renderStChat();
+    if (document.getElementById('screen-st-chat').classList.contains('active')) renderStChat();
     if (typeof updateChatDot === 'function') updateChatDot();
   }
 
@@ -4360,7 +4360,12 @@ function dropStudent(uid) {
   delete cloud.sent['students/' + uid]; delete cloud.sent['public/' + uid];
   storeLocal();
 }
+function applyClaims() {
+  if (!cloud.claims) return;
+  state.students.forEach(s => { if (!s.uid) return; if (cloud.claims[s.uid]) s.claim = { ...cloud.claims[s.uid] }; else delete s.claim; });
+}
 function applyStudent(uid, json) {
+  queueMicrotask(applyClaims);
   cloud.sent['students/' + uid] = json;
   const d = JSON.parse(json), old = state.students.find(s => s.uid === uid), roll = (old || d.student).roll;
   const other = l => l.filter(x => String(x.roll) !== String(roll) && String(x.roll) !== String(d.student.roll));
@@ -4417,6 +4422,13 @@ return true;
 async function startSync(user) {
   stopSync(); clearPersonal(); cloud.uid = user.uid;
   const isAdmin = (await db.doc('admins/' + user.uid).get()).exists;
+  // क्लेम अलग कलेक्शन से आते हैं; rules न लगे हों तो भी लॉगिन न रुके
+  cloud.claims = null;
+  const gotClaims = list => { cloud.claims = Object.fromEntries(list); applyClaims(); dispatchEvent(new Event('qb-claims')); };
+  const claimErr = e => toast('क्लेम लोड नहीं हुए: ' + (e.code || e.message), 'err');
+  cloud.subs.push(isAdmin
+    ? db.collection('claims').onSnapshot(q => { const list = []; q.forEach(d => list.push([d.id, d.data()])); gotClaims(list); }, claimErr)
+    : db.doc('claims/' + user.uid).onSnapshot(d => gotClaims(d.exists ? [[user.uid, d.data()]] : []), claimErr));
   await watch(db.doc('app/content'), async s => { if (s.exists) { await readContent(s.data().json); (state.questions || []).forEach(q => { if (/^mathematics$/i.test(q.subject)) q.subject = 'Maths'; }); if (cloud.role) refresh(); } });
   if (isAdmin) {
     await watch(db.collection('students'), q => { q.docChanges().forEach(c => { if (c.type !== 'removed') applyStudent(c.doc.id, c.doc.data().json); else dropStudent(c.doc.id); }); if (cloud.role) refresh(); });
@@ -5285,11 +5297,18 @@ function openClaim(emailOk) {
       box._qr = cv.toDataURL('image/jpeg', 0.8); q('clPrev').src = box._qr; q('clPrev').classList.remove('hidden');
     } catch (err) { toast('यह इमेज नहीं खुली', 'err'); }
   };
-  if (q('clSubmit')) q('clSubmit').onclick = () => {
+  if (q('clSubmit')) q('clSubmit').onclick = async () => {
     const upi = q('clUpi').value.trim();
     if (upi && !/^[\w.\-]{2,}@[a-zA-Z][a-zA-Z0-9]+$/.test(upi)) return toast('UPI ID सही नहीं है', 'err');
     if (!upi && !box._qr) return toast('UPI ID लिखें या QR लगाएँ', 'err');
-    st.claim = { ts: Date.now(), upi, qr: box._qr, status: 'pending', emailVerified: !!auth?.currentUser?.emailVerified };
+    const btnEl = q('clSubmit'); btnEl.disabled = true;
+    let claim;
+    try {
+      await auth.currentUser.getIdToken(true);
+      claim = { ts: Date.now(), upi, qr: box._qr, status: 'pending', emailVerified: !!auth.currentUser.emailVerified };
+      await db.doc('claims/' + cloud.uid).set(claim);
+    } catch (e) { btnEl.disabled = false; return toast('क्लेम नहीं भेजा गया: ' + (e.code || e.message), 'err'); }
+    const me = currentStudent(); me.claim = claim; (cloud.claims = cloud.claims || {})[cloud.uid] = claim;
     claimMessage(st, 'pending');
     state.doubts.unshift({ id: `d_${Date.now() + 1}`, roll: st.roll, student: st.name, visibility: 'personal', approved: true, text: `🎓 मैंने स्कॉलरशिप क्लेम भेजा है। कृपया जाँच करें।${upi ? ' UPI: ' + upi : ' (QR लगाया है)'}`, reply: '', time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }) });
     saveState(); openClaim(); toast('क्लेम एडमिन को भेज दिया गया', 'ok');
@@ -5322,13 +5341,19 @@ function openClaim(emailOk) {
     const uid = b.dataset.claim, to = b.dataset.to;
     const reason = to === 'rejected' ? b.parentElement.parentElement.querySelector('[data-reason]').value.trim() : '';
     if (to === 'rejected' && !reason) return toast('अस्वीकार करने का कारण लिखें', 'err');
-    askConfirm('पक्का करें?', CLAIM_STATUS[to], () => {
+    askConfirm('पक्का करें?', CLAIM_STATUS[to], async () => {
       const x = state.students.find(s => s.uid === uid); if (!x?.claim) return;
-      x.claim.status = to; x.claim.reason = reason; x.claim.at = { ...x.claim.at, [to]: Date.now() }; claimMessage(x, to, /[।.!?]$/.test(reason) ? reason : reason + '।'); saveState(); flush(); paint();
+      const next = { ...x.claim, status: to, reason, at: { ...x.claim.at, [to]: Date.now() } };
+      try { await db.doc('claims/' + uid).set(next); } catch (err) { return toast('सर्वर पर सेव नहीं हुआ: ' + (err.code || err.message), 'err'); }
+      x.claim = next; (cloud.claims = cloud.claims || {})[uid] = next; claimMessage(x, to, /[।.!?]$/.test(reason) ? reason : reason + '।'); saveState(); flush(); paint();
     });
   });
   ['claimAdmin', 'trackAdmin'].forEach(i => $(i).addEventListener('toggle', () => { if ($(i).open) paint(); }));
   new MutationObserver(paint).observe(screen, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('qb-claims', () => {
+    if (cloud.role === 'admin') paint();
+    else if (document.getElementById('claimBox')) openClaim();
+  });
 })();
 (() => {
   const screen = document.getElementById('screen-ad-settings'), f = 'class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold"';
