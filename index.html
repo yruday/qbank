@@ -5689,7 +5689,7 @@ const pickExam = (exam, showNames) => {
   filterLiveTests();
 };
 // ===== चुनी हुई परीक्षा के 10 टेस्ट (15-15 प्रश्न), क्रम से खुलेंगे =====
-        document.head.insertAdjacentHTML('beforeend', '<style>#examChips{flex-direction:column;flex-wrap:nowrap;max-height:60vh;overflow-y:auto}#examChips>span{flex-shrink:0;justify-content:space-between;min-height:48px}#examChips>span>[data-exam]{flex:1;text-align:left;align-self:stretch;font-size:14px}#examChips>span>[data-fav]{margin-left:auto;padding-left:14px;padding-right:14px;font-size:18px}</style>');
+        document.head.insertAdjacentHTML('beforeend', '<style>#examChips{flex-direction:column;flex-wrap:nowrap;max-height:60vh;overflow-y:auto}#examChips>span{flex-shrink:0;justify-content:space-between;min-height:48px}#examChips>span>[data-exam]{padding-left:16px;flex:1;text-align:left;align-self:stretch;font-size:14px}#examChips>span>[data-fav]{margin-left:auto;padding-left:14px;padding-right:14px;font-size:18px}</style>');
         chips.insertAdjacentHTML('afterend', '<div id="examSeries" class="space-y-2" style="display:none;overflow-y:auto"></div>');
         const series = $('examSeries');
         const TESTS = 10, PER = 15;
@@ -5736,12 +5736,24 @@ pickExam('', false);
   addEventListener('resize', fit);
 
   // ===== एडमिन के पेंडिंग काम =====
-        const adDash = $('screen-ad-dash');
-        adDash.insertAdjacentHTML('beforeend', '<div id="adPending" class="bg-white rounded-2xl p-3 border border-amber-300 text-xs space-y-2 mt-3"><b class="text-sm block">📋 पेंडिंग काम</b><div id="adPendAuto" class="space-y-2"></div><form id="adTodoForm" class="flex gap-2"><input id="adTodoText" placeholder="अपना काम लिखें" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"><button class="px-3 py-2 rounded-xl bg-indigo-700 text-white font-extrabold">जोड़ें</button></form><div id="adTodoList" class="space-y-1"></div></div>');
+                $('screen-ad-settings').insertAdjacentHTML('afterbegin', '<div id="adPending" class="bg-white rounded-2xl p-3 border border-amber-300 text-xs space-y-2 mb-2"><b class="text-sm block">📋 पेंडिंग काम</b><div id="adPendAuto" class="space-y-2"></div><form id="adTodoForm" class="flex gap-2"><input id="adTodoText" placeholder="अपना काम लिखें" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"><button class="px-3 py-2 rounded-xl bg-indigo-700 text-white font-extrabold">जोड़ें</button></form><div id="adTodoList" class="space-y-1"></div></div>');
         const TODO_KEY = 'qbank_admin_todos';
         const todos = () => { try { return JSON.parse(localStorage.getItem(TODO_KEY)) || []; } catch (e) { return []; } };
         const saveTodos = t => { try { localStorage.setItem(TODO_KEY, JSON.stringify(t)); } catch (e) { toast('काम सेव नहीं हुआ', 'err'); } };
         const pendRow = (title, note, exam) => `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2"><div class="min-w-0"><b>${esc(title)}</b><p class="text-slate-600">${esc(note)}</p></div>${exam ? `<button type="button" data-pend="${esc(exam)}" class="px-3 py-2 rounded-xl bg-indigo-700 text-white font-extrabold">जोड़ें</button>` : ''}</div>`;
+        // सिर्फ़ बदलाव होने पर ही दोबारा बनाएँ, ताकि टैप न छूटे
+        const setHtml = (el, html) => { if (el.dataset.last !== html) { el.dataset.last = html; el.innerHTML = html; } };
+        // सेटिंग्स बटन पर पेंडिंग कामों की गिनती
+        const setBadge = n => document.querySelectorAll('#adminNav [data-go="screen-ad-settings"], [data-drawer-go="screen-ad-settings"]').forEach(btn => {
+          let tag = btn.querySelector('[data-pend-count]');
+          if (!tag) {
+            btn.style.position = 'relative';
+            btn.insertAdjacentHTML('beforeend', '<span data-pend-count style="position:absolute;top:2px;right:12px;min-width:18px;padding:0 4px;border-radius:9px;background:#e11d48;color:#fff;font-size:10px;font-weight:800;line-height:18px;text-align:center"></span>');
+            tag = btn.querySelector('[data-pend-count]');
+          }
+          if (tag.textContent !== String(n)) tag.textContent = n;
+          tag.style.display = n ? '' : 'none';
+        });
         const paintPending = () => {
           const exams = [...new Set(state.customTests.map(t => t.exam).filter(Boolean).concat('पटवारी', 'REET', 'राजस्थान पुलिस'))];
           const rows = exams.map(x => {
@@ -5754,8 +5766,10 @@ pickExam('', false);
           if (off) rows.push(pendRow('बंद / ड्राफ़्ट टेस्ट', `${off} टेस्ट Live नहीं हैं`));
           if (over) rows.push(pendRow('तारीख़ अपडेट करें', `${over} टेस्ट की अंतिम तारीख़ निकल चुकी है`));
           if (bad) rows.push(pendRow('प्रश्न सुधारें', `${bad} प्रश्नों में प्रश्न या सही उत्तर अधूरा है`));
-          $('adPendAuto').innerHTML = rows.join('') || '<p class="text-emerald-700">✅ कोई पेंडिंग काम नहीं है।</p>';
-          $('adTodoList').innerHTML = todos().map((t, i) => `<div class="flex items-center justify-between gap-2 py-1"><span>• ${esc(t)}</span><button type="button" data-todo="${i}" class="px-2 py-1 rounded-lg border border-emerald-300 text-emerald-700 font-extrabold">हो गया</button></div>`).join('');
+          const html = rows.join('') || '<p class="text-emerald-700">✅ कोई पेंडिंग काम नहीं है।</p>';
+          setHtml($('adPendAuto'), html);
+          setBadge(rows.filter(Boolean).length + todos().length);
+          setHtml($('adTodoList'), todos().map((t, i) => `<div class="flex items-center justify-between gap-2 py-1"><span>• ${esc(t)}</span><button type="button" data-todo="${i}" class="px-2 py-1 rounded-lg border border-emerald-300 text-emerald-700 font-extrabold">हो गया</button></div>`).join(''));
         };
         $('adTodoForm').addEventListener('submit', e => {
           e.preventDefault();
@@ -5771,10 +5785,8 @@ pickExam('', false);
             setTimeout(() => { const f = $('examBuilder'); if (f) { f.querySelector('[name="exam"]').value = d.pend; f.scrollIntoView(); } }, 300);
           }
         });
-        const pendWatch = new MutationObserver(() => { if (adDash.classList.contains('active')) paintPending(); });
-        pendWatch.observe(adDash, { attributes: true, attributeFilter: ['class'] });
-        pendWatch.observe($('adCustomTestsList'), { childList: true });
-        if (adDash.classList.contains('active')) paintPending();
+        // हर 3 सेकंड में जाँच: काम जुड़ते या पूरा होते ही लिस्ट अपने आप बदलती है
+        setInterval(() => { if (!document.hidden && state.session.role && state.session.role !== 'student') paintPending(); }, 3000);
         const done = $('hubTabTests'), self = $('selfBtn');
   done.parentElement.classList.replace('grid-cols-1', 'grid-cols-2');
   done.insertAdjacentHTML('beforebegin', '<button type="button" id="tabFav">♥ मेरे टेस्ट</button>');
