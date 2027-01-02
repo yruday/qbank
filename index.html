@@ -114,8 +114,8 @@
       justify-content: center;
       transition: all 0.15s ease;
     }
-    #chatHdr.has-reply .nav-pill { position: relative; }
-    #chatHdr.has-reply .nav-pill::after { content: attr(data-count); position: absolute; top: -5px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #e11d48; color: #fff; font-size: 10px; font-weight: 800; line-height: 17px; text-align: center; }
+    .nav-item.has-reply .nav-pill { position: relative; }
+    .nav-item.has-reply .nav-pill::after { content: attr(data-count); position: absolute; top: -5px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #e11d48; color: #fff; font-size: 10px; font-weight: 800; line-height: 17px; text-align: center; }
     .lvl-trophy { display: inline-block; animation: trophySpin 2.4s linear infinite; }
     @keyframes trophySpin { to { transform: rotateY(360deg); } }
     .lvl-arrow { animation: arrowNudge 0.9s ease-in-out infinite alternate; }
@@ -2715,7 +2715,10 @@ document.getElementById('stLiveSearch').classList.toggle('hidden', !liveTests.le
             });
           });
         } else {
-          wrap.classList.add('hidden');
+          wrap.classList.remove('hidden');
+          document.getElementById('stLiveTestsCount').textContent = `लेवल ${level} • 0`;
+          document.getElementById('stLiveTestsList').innerHTML = '';
+          document.getElementById('stLiveEmpty').classList.remove('hidden');
         }
       }
 
@@ -5415,16 +5418,15 @@ document.getElementById('rfImgDel').addEventListener('click', () => { form._img 
   }, true);
 
   const nav = $('studentNav'), test = nav.querySelector('[data-go="screen-st-exam"]');
-  test.insertAdjacentHTML('afterend', '<button type="button" id="navPlus" class="nav-item" aria-label="अपना टेस्ट बनाएँ"><span class="nav-pill" style="font-size:30px;line-height:1">＋</span></button>');
-  $('navPlus').dataset.go = 'screen-st-mine';
-  $('navPlus').addEventListener('click', () => { showScreen('screen-st-mine'); renderExamHub(); paintFav(); });
+  $('stLiveTestsCount').insertAdjacentHTML('beforebegin', '<button type="button" id="makeOwnTest" class="ml-auto px-2.5 py-1.5 rounded-lg bg-indigo-700 text-white text-[11px] font-extrabold">＋ स्वयं टेस्ट बनाएँ</button>');
+  $('makeOwnTest').addEventListener('click', () => { showScreen('screen-st-mine'); renderExamHub(); paintFav(); });
   test.addEventListener('click', () => { hubTab = 'fav'; paintFav(); });
   $('tabFav').addEventListener('click', () => { hubTab = 'fav'; paintFav(); });
   done.addEventListener('click', () => { hubTab = 'done'; paintFav(); });
   new MutationObserver(paintFav).observe($('doneList'), { childList: true });
 
   const chat = nav.querySelector('[data-go="screen-st-chat"]'), screen = $('screen-st-chat');
-  chat.id = 'chatHdr'; chat.setAttribute('aria-label', 'चैट'); $('headerCoinsBtn').after(chat);
+  chat.setAttribute('aria-label', 'चैट');
   screen.insertAdjacentHTML('afterbegin', `<div id="chatTop"><img src="${$('loginLogo').src}" alt="" style="width:44px;height:44px;flex-shrink:0;border-radius:22%;object-fit:cover"><div style="flex:1"><b style="font-size:16px">Q BANK</b><p id="chatSeen" style="font-size:11px;font-weight:600;color:#64748b"></p></div><button type="button" id="chatX" aria-label="बंद करें" style="font-size:24px;width:36px;height:36px">✕</button></div>`);
   $('chatX').addEventListener('click', () => nav.querySelector('[data-go="screen-st-home"]').click());
   new MutationObserver(() => { document.body.classList.toggle('in-chat', screen.classList.contains('active')); const t = state.adminSeen; $('chatSeen').textContent = !t ? '' : Date.now() - t < 240000 ? 'ऑनलाइन' : 'लास्ट सीन: ' + new Date(t).toLocaleString(document.documentElement.lang === 'en' ? 'en-IN' : 'hi-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }).observe(screen, { attributes: true, attributeFilter: ['class'] });
