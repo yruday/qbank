@@ -1885,7 +1885,7 @@ document.getElementById('dtSetBox').classList.toggle('hidden', tab !== 'set');
         });
         const extra = c => ({ attOn: c.attOn !== false, maxAtt: Number(c.maxAtt) || 0, shuffle: c.shuffle !== false, rotate: c.rotate !== false, neg: c.neg ?? !!state.testSettings?.negativeMarking, negVal: c.negVal ?? Number(state.testSettings?.negativeMarkVal ?? 0.25) });
         subjects.forEach(x => Object.assign(x, extra(state.testConfig?.[x.key] || {})));
-        const custom = (state.customTests || []).map(t => ({ type: 'ct', key: t.id, title: t.title, qCount: t.qCount, durationMin: t.durationMin, level: t.level || 0, on: t.status === 'Live', ...extra(t) }));
+        const custom = (state.customTests || []).filter(t => !t.series).map(t => ({ type: 'ct', key: t.id, title: t.title, qCount: t.qCount, durationMin: t.durationMin, level: t.level || 0, on: t.status === 'Live', ...extra(t) }));
         return custom.concat(subjects);
       }
       function fillDashForm() {
@@ -2704,7 +2704,7 @@ paintPractice();
         state.questions.forEach(q => { if (q.level && Number(q.level) !== level) return; const k = String(q.subject).toLowerCase(); counts.set(k, (counts.get(k) || 0) + 1); counts.set('all*', (counts.get('all*') || 0) + 1); });
         const countOf = subject => counts.get(subject === 'ALL' ? 'all*' : String(subject).toLowerCase()) || 0;
         const has = subject => countOf(subject) > 0;
-        const fresh = (state.customTests || []).filter(t => t.status === 'Live' && (!t.start || Date.now() >= Date.parse(t.start)) && (!t.end || Date.now() <= Date.parse(t.end)) && (!t.level || Number(t.level) === level) && has(t.subject) && !doneTest(t, st))
+        const fresh = (state.customTests || []).filter(t => !t.series && t.status === 'Live' && (!t.start || Date.now() >= Date.parse(t.start)) && (!t.end || Date.now() <= Date.parse(t.end)) && (!t.level || Number(t.level) === level) && has(t.subject) && !doneTest(t, st))
           .sort((x, y) => (Number(String(y.id).split('_').pop()) || 0) - (Number(String(x.id).split('_').pop()) || 0));
         const subjectTests = getAllSubjects().filter(sub => !state.testConfig?.[sub.key]?.off && has(sub.key))
           .map(sub => ({ id: `sub:${sub.key}`, title: sub.label, subject: sub.key, qCount: state.testConfig?.[sub.key]?.qCount || 10, durationMin: state.testConfig?.[sub.key]?.durationMin || 0, isSubject: true }));
@@ -3105,7 +3105,7 @@ const selected = mix(picked).map(q => {
             <label>प्रश्न संख्या<input name="count" type="number" min="1" max="200" value="25" class="${examInput}"></label>
             <label>मिनट<input name="min" type="number" min="1" max="180" value="25" class="${examInput}"></label>
           </div>
-          <button class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">सेव करें</button>
+          <button class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">सेव करें</button><button type="button" id="quick10" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white font-extrabold">⚡ 1 क्लिक में 10 टेस्ट तैयार करें</button>
         </form>`);
         const form = document.getElementById('examBuilder');
         // एक बार में सिर्फ़ 40 प्रश्न बनाएँ; चुने हुए प्रश्न Set में याद रहते हैं
@@ -3376,7 +3376,7 @@ st.todayCount += answered;
           <div class="p-3 rounded-xl border ${d.ok ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}">
             <p class="text-xs font-bold text-slate-900">${i + 1}. ${esc(d.q.question)}</p>
             <p class="text-[11px] text-emerald-800 mt-1">सही उत्तर: <strong>${LETTERS[d.q.answer]}. ${esc(d.q.options[d.q.answer])}</strong></p>
-            ${explOf(d.q) ? `<p class="text-[10.5px] text-slate-600 mt-0.5">${esc(explOf(d.q))}</p>` : ''}
+            <p class="text-[10.5px] text-slate-600 mt-0.5">${esc(explOf(d.q) || 'इस प्रश्न की व्याख्या अभी नहीं जोड़ी गई है।')}</p>
             <button type="button" data-ask="${i}" class="mt-2 px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-[11px] font-extrabold">💬 इस पर डाउट पूछें</button>
 <button type="button" data-report="${i}" class="mt-2 px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-700 text-[11px] font-extrabold">⚠️ प्रश्न गलत है</button>
           </div>
@@ -5735,7 +5735,55 @@ pickExam('', false);
   new MutationObserver(() => requestAnimationFrame(fit)).observe(home, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', fit);
 
-  // ===== एडमिन के पेंडिंग काम =====
+  // ===== 1 क्लिक में 10 टेस्ट =====
+        document.addEventListener('click', e => {
+          const btn = e.target.closest('#quick10');
+          if (!btn) return;
+          const form = btn.closest('form'), data = new FormData(form);
+          const exam = String(data.get('exam') || '').trim();
+          if (!exam) return toast('परीक्षा का नाम लिखें', 'warn');
+          const groups = new Set(data.getAll('group')), picked = form.chosenQuestions, old = new Set(data.getAll('test'));
+          const fromTests = new Set(state.customTests.filter(t => old.has(t.id)).flatMap(t => (t.qids || []).map(String)));
+          const already = new Set(examQids(exam));
+          const pool = state.questions.filter(q => groups.has(qGroup(q)) || picked.has(String(q.id)) || fromTests.has(String(q.id))).map(q => String(q.id)).filter(id => !already.has(id));
+          if (!groups.size && !picked.size && !old.size) return toast('पहले विषय, प्रश्न या टेस्ट चुनें', 'warn');
+          const need = TESTS * PER - already.size;
+          if (need <= 0) return toast(`${exam} के 10 टेस्ट पहले से तैयार हैं`, 'ok');
+          if (!pool.length) return toast('चुने हुए में कोई नया प्रश्न नहीं है', 'warn');
+          for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+          const qids = pool.slice(0, need);
+          state.customTests.unshift({ id: `ct_${Date.now()}`, series: true, exam, title: `${exam} टेस्ट सीरीज़`, subject: 'ALL', status: 'Live', start: '', end: '', level: 0, qids, qCount: PER, durationMin: PER });
+          saveState(); renderAdTests();
+          const total = already.size + qids.length, ready = Math.floor(total / PER);
+          toast(ready >= TESTS ? `${exam} के 10 टेस्ट तैयार` : `${ready} टेस्ट तैयार • ${TESTS * PER - total} प्रश्न और चाहिए`, ready >= TESTS ? 'ok' : 'warn');
+        });
+        // ===== एडमिन के पेंडिंग काम =====
+        let aiBusy = '';
+        const makeExplanations = async () => {
+          if (aiBusy) return;
+          const key = ($('aiKey')?.value || localStorage.getItem('qbank_ai_key') || '').trim(), model = ($('aiModel')?.value || '').trim();
+          if (!key || !model) return toast('पहले टेस्ट सेटिंग्स की AI सेटिंग में Gemini API key भरें', 'warn');
+          const todo = state.questions.filter(q => !String(explOf(q)).trim() && String(q.question || '').trim() && q.options?.[q.answer]);
+          let made = 0, unsure = 0;
+          aiBusy = `⏳ 0/${todo.length}`; paintPending();
+          try {
+            for (let i = 0; i < todo.length; i += 20) {
+              const items = todo.slice(i, i + 20).map((q, n) => ({ n, question: q.question, options: q.options, correct: q.options[q.answer] }));
+              const prompt = `For each question write a short explanation (1-2 sentences, same language as the question) of why the given correct option is right. If the given option looks wrong or you are not sure, use an empty string. Return only a JSON array of {"n":number,"explanation":string}.\n${JSON.stringify(items)}`;
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.error?.message || res.status);
+              const out = JSON.parse(data.candidates[0].content.parts.map(p => p.text || '').join('').replace(/```json|```/g, ''));
+              const byId = new Map(out.filter(x => String(x.explanation || '').trim()).map(x => [String(todo[i + x.n]?.id), String(x.explanation).trim()]));
+              state.questions = state.questions.map(q => byId.has(String(q.id)) ? { ...q, explanation: byId.get(String(q.id)) } : q);
+              saveState();
+              made += byId.size; unsure += items.length - byId.size;
+              aiBusy = `⏳ ${i + items.length}/${todo.length}`; paintPending();
+            }
+            toast(`${made} व्याख्या बनीं${unsure ? ` • ${unsure} के उत्तर खुद जाँचें` : ''}`, 'ok');
+          } catch (e) { toast(`${made} व्याख्या बनीं, फिर रुक गया: ${e.message}`, 'warn'); }
+          aiBusy = ''; paintPending();
+        };
                 $('screen-ad-settings').insertAdjacentHTML('afterbegin', '<div id="adPending" class="bg-white rounded-2xl p-3 border border-amber-300 text-xs space-y-2 mb-2"><b class="text-sm block">📋 पेंडिंग काम</b><div id="adPendAuto" class="space-y-2"></div><form id="adTodoForm" class="flex gap-2"><input id="adTodoText" placeholder="अपना काम लिखें" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"><button class="px-3 py-2 rounded-xl bg-indigo-700 text-white font-extrabold">जोड़ें</button></form><div id="adTodoList" class="space-y-1"></div></div>');
         const TODO_KEY = 'qbank_admin_todos';
         const todos = () => { try { return JSON.parse(localStorage.getItem(TODO_KEY)) || []; } catch (e) { return []; } };
@@ -5765,6 +5813,8 @@ pickExam('', false);
           const bad = state.questions.filter(q => !String(q.question || '').trim() || !q.options?.[q.answer]).length;
           if (off) rows.push(pendRow('बंद / ड्राफ़्ट टेस्ट', `${off} टेस्ट Live नहीं हैं`));
           if (over) rows.push(pendRow('तारीख़ अपडेट करें', `${over} टेस्ट की अंतिम तारीख़ निकल चुकी है`));
+          const noExp = state.questions.filter(q => !String(explOf(q)).trim()).length;
+          if (noExp) rows.push(pendRow('व्याख्या जोड़ें', `${noExp} प्रश्नों में व्याख्या नहीं है`).replace(/<\/div>$/, `<button type="button" data-aiexp ${aiBusy ? 'disabled' : ''} class="px-3 py-2 rounded-xl bg-indigo-700 text-white font-extrabold">${aiBusy || '🤖 AI से बनाएँ'}</button></div>`));
           if (bad) rows.push(pendRow('प्रश्न सुधारें', `${bad} प्रश्नों में प्रश्न या सही उत्तर अधूरा है`));
           const html = rows.join('') || '<p class="text-emerald-700">✅ कोई पेंडिंग काम नहीं है।</p>';
           setHtml($('adPendAuto'), html);
@@ -5779,6 +5829,7 @@ pickExam('', false);
         });
         $('adPending').addEventListener('click', e => {
           const d = e.target.dataset;
+          if (d.aiexp !== undefined) makeExplanations();
           if (d.todo !== undefined) { saveTodos(todos().filter((_, i) => i !== Number(d.todo))); paintPending(); }
           if (d.pend) {
             showScreen('screen-ad-tests');
